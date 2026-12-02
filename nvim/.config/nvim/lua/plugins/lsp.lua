@@ -64,9 +64,15 @@ return {
             },
         })
 
-        vim.lsp.config('kotlin_language_server', {
-            cmd = { "kotlin-language-server" },
+        -- JetBrains 공식 서버 (brew install --cask kotlin-lsp)
+        -- JDK 17: Gradle 8.5 미만은 Java 21에서 실행되지 않음 (globals.lua의 JAVA_HOME은 21)
+        vim.lsp.config('kotlin_lsp', {
+            cmd = { "kotlin-lsp", "--stdio" },
+            cmd_env = {
+                JAVA_HOME = "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home",
+            },
         })
+        vim.lsp.enable('kotlin_lsp')
 
         vim.lsp.config('lua_ls', {
             settings = {
@@ -95,12 +101,11 @@ return {
                 "cssls",
                 "gopls",
                 "jdtls",
-                "kotlin_language_server",
                 "terraformls",
                 "yamlls",
                 "helm_ls",
             },
-            automatic_enable = true,
+            automatic_enable = { exclude = { "kotlin_language_server" } }, -- kotlin_lsp로 대체
         })
 
         -- 5. Helm 템플릿 파일에서 yamlls 비활성화
