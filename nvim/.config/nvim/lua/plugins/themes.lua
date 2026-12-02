@@ -105,7 +105,7 @@ return {
       require("onedarkpro").setup({
         -- 옵션 설정 (필요에 따라 주석 해제하여 사용)
         options = {
-          transparency = true,          -- 배경 투명하게 (true/false)
+          transparency = false,         -- 배경 투명하게 (true/false)
           cursorline = true,            -- 커서 라인 강조
           lualine_transparency = false, -- lualine 투명하게
         },
@@ -140,7 +140,7 @@ return {
         }
       })
       -- 테마 적용 (변형: "onedark", "onelight", "onedark_vivid", "onedark_dark")
-      vim.cmd("colorscheme onedark_dark")
+      vim.cmd("colorscheme onedark")
     end,
   },
   {
