@@ -160,4 +160,24 @@ function M.try_goto_helm_value()
     return true
 end
 
+-- 현재 버퍼의 define 블록 이름을 picker로 검색 (.tpl은 helm_ls가 심볼을 반환하지 않음)
+function M.pick_defines()
+    local buf = vim.api.nvim_get_current_buf()
+    local file = vim.api.nvim_buf_get_name(buf)
+    local items = {}
+    for i, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+        local name = line:match('{{%-?%s*define%s+"([^"]+)"')
+        if name then
+            table.insert(items, { text = name, buf = buf, file = file, pos = { i, 0 } })
+        end
+    end
+    Snacks.picker.pick({
+        source = "helm_defines",
+        title = "Helm Defines",
+        items = items,
+        format = "text",
+        sort = { fields = { "score:desc", "idx" } },
+    })
+end
+
 return M

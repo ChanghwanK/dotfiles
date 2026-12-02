@@ -17,6 +17,9 @@ return {
     picker = {
       enabled = true,
       sources = {
+        lsp_symbols = {
+          filter = { yaml = true, helm = true }, -- YAML·Helm 템플릿은 모든 키 표시 (기본 필터는 하위 키가 있는 필드만 표시)
+        },
         explorer = {
           hidden = true,
           watch = true,
@@ -338,6 +341,21 @@ return {
     mapKey('<leader>bf', function() Snacks.picker.buffers() end, "n", { desc = "Buffers" })
     mapKey('<leader>fh', function() Snacks.picker.help() end, "n", { desc = "Help Tags" })
     mapKey('<leader>fi', function() Snacks.picker.lsp_implementations() end, "n", { desc = "LSP Implementations" })
+    mapKey('<leader>fo', function()
+      if vim.bo.filetype == "helm" and vim.api.nvim_buf_get_name(0):match("%.tpl$") then
+        require("utils.helm_values").pick_defines()
+      else
+        Snacks.picker.lsp_symbols()
+      end
+    end, "n", { desc = "Buffer Symbols" })
+    mapKey('<leader>fc', function()
+      Snacks.picker.lsp_workspace_symbols({
+        filter = {
+          default = { "Class", "Interface", "Struct", "Enum" },
+          kotlin = { "Class", "Interface", "Struct", "Enum", "Object" }, -- object 선언 포함
+        },
+      })
+    end, "n", { desc = "Find Class" })
 
     -- 마지막 버퍼를 닫으면 대시보드 표시
     vim.api.nvim_create_autocmd("BufDelete", {
