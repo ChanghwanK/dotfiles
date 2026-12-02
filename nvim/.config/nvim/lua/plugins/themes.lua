@@ -1,7 +1,7 @@
 -- ~/.config/nvim/lua/plugins/themes.lua
 return {
   {
-    -- Ghostty 터미널 테마(Rose Pine Dawn)와 맞추기 위한 테마
+    -- Ghostty 터미널 테마(Ghostty Default Style Dark)에 맞춘 다크 변형. 라이트로 돌아갈 땐 variant/colorscheme을 dawn으로
     "rose-pine/neovim",
     name = "rose-pine",
     lazy = false,
@@ -9,17 +9,34 @@ return {
     enabled = vim.g.nvim_theme == "rose-pine",
     config = function()
       require("rose-pine").setup({
-        variant = "dawn",      -- auto, main, moon, dawn
+        variant = "main",      -- auto, main, moon, dawn
         dark_variant = "main", -- background=dark로 전환할 때 쓸 변형
         styles = {
           bold = true,
           italic = true,
-          -- Ghostty config가 배경을 테마 기본값(#faf4ed)이 아닌 #fcf7f3으로 덮어쓰므로,
-          -- nvim이 배경을 칠하지 않게 해서 터미널 배경과 정확히 일치시킨다
+          -- nvim이 배경을 칠하지 않게 해서 터미널(Ghostty) 배경과 정확히 일치시킨다
           transparency = true,
         },
+        highlight_groups = {
+          -- 기본 선택 색(#332d41)은 Ghostty 배경(#282c34)과 명도 차가 작아 선택 범위가 안 보인다.
+          -- iris를 base에 40% 섞은 보라(#5d5172)로 올린다
+          Visual = { bg = "iris", blend = 40 },
+          VisualNOS = { bg = "iris", blend = 40 },
+          -- 자동완성 메뉴 항목 글자: 기본 muted(#6e6a86)는 배경과 밝기가 비슷해 안 읽힌다 → 본문색
+          BlinkCmpLabel = { fg = "text" },
+          -- 입력과 맞는 글자는 기본이 본문색 굵게라, 항목 글자를 본문색으로 올리면 구분이 사라지므로 iris로
+          BlinkCmpLabelMatch = { fg = "iris", bold = true },
+          -- 떠 있는 창(시그니처 도움말, hover, 진단 등): transparency=true면 배경이 없어 본문 글자와 섞여 보인다.
+          -- 어두운 면(surface)을 깔아 본문과 분리한다
+          NormalFloat = { bg = "surface" },
+          -- 테두리 선: highlight_high(#524f67)는 창 배경과 대비가 낮아 subtle(#908caa)로
+          FloatBorder = { fg = "subtle", bg = "surface" },
+          FloatTitle = { fg = "foam", bg = "surface", bold = true },
+          -- 시그니처 도움말에서 지금 입력 중인 인자: 기본(#26233a)은 안 보여 Visual과 같은 보라로
+          LspSignatureActiveParameter = { bg = "iris", blend = 40, bold = true },
+        },
       })
-      vim.cmd("colorscheme rose-pine-dawn")
+      vim.cmd("colorscheme rose-pine-main")
     end,
   },
   {
