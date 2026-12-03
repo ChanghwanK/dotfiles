@@ -78,6 +78,7 @@ return {
             settings = {
                 Lua = {
                     diagnostics = { globals = { "vim" } },
+                    hint = { arrayIndex = "Disable" }, -- 배열 순번 힌트([1], [01]) 숨김
                 },
             },
         })
