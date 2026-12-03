@@ -11,7 +11,7 @@ theme = Ghostty Default Style Dark
 
 # Window & General
 window-decoration = true
-macos-titlebar-style = tabs
+macos-titlebar-style = hidden
 window-padding-y = 4,0
 window-padding-x = 10
 
