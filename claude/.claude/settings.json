@@ -387,7 +387,7 @@
     }
   },
   "skipDangerousModePermissionPrompt": true,
-  "theme": "custom:orca",
+  "theme": "custom:orca-prompt",
   "editorMode": "vim",
   "switchModelsOnFlag": true,
   "agentPushNotifEnabled": true,
