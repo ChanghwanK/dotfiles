@@ -7,6 +7,25 @@ vim.opt.timeoutlen = 300
 local theme = require("config.theme")
 vim.g.nvim_theme = theme
 
+-- 이탤릭 제거: 테마 옵션으로 끌 수 없는 그룹(zenbones의 Constant 등)과 플러그인이 나중에 만드는 그룹까지 일반체로 바꾼다
+local function strip_italic()
+  for name, hl in pairs(vim.api.nvim_get_hl(0, {})) do
+    if hl.italic or (hl.cterm and hl.cterm.italic) then
+      hl.italic = nil
+      if hl.cterm then hl.cterm.italic = nil end
+      vim.api.nvim_set_hl(0, name, hl)
+    end
+  end
+end
+local no_italic = vim.api.nvim_create_augroup("no_italic", { clear = true })
+-- schedule: 같은 이벤트에서 하이라이트를 다시 만드는 플러그인보다 뒤에 실행한다
+vim.api.nvim_create_autocmd("ColorScheme", { group = no_italic, callback = vim.schedule_wrap(strip_italic) })
+vim.api.nvim_create_autocmd("User", {
+  group = no_italic,
+  pattern = { "LazyLoad", "VeryLazy" },
+  callback = vim.schedule_wrap(strip_italic),
+})
+
 -- tab/indent
 opt.tabstop = 2
 opt.shiftwidth = 2

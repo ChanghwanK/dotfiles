@@ -73,9 +73,9 @@ return {
       parts[base .. "_visible"] = { bg = c.inactive }
       parts[base .. "_selected"] = { bg = c.active }
     end
-    parts.duplicate = { fg = c.inactive_fg, bg = c.inactive, italic = true }
-    parts.duplicate_visible = { fg = c.inactive_fg, bg = c.inactive, italic = true }
-    parts.duplicate_selected = { fg = c.visible_fg, bg = c.active, italic = true }
+    parts.duplicate = { fg = c.inactive_fg, bg = c.inactive }
+    parts.duplicate_visible = { fg = c.inactive_fg, bg = c.inactive }
+    parts.duplicate_selected = { fg = c.visible_fg, bg = c.active }
     parts.close_button = { fg = c.inactive_fg, bg = c.inactive }
     parts.close_button_visible = { fg = c.inactive_fg, bg = c.inactive }
     parts.close_button_selected = { fg = c.active_fg, bg = c.active }
@@ -88,6 +88,7 @@ return {
     return {
       options = {
         mode = "buffers",
+        style_preset = require("bufferline").style_preset.no_italic,
         -- 스타일: "slant" | "slope" | "thick" | "thin" | { 'any', 'any' }
         -- 세로선 색(sep)이 있는 색 세트는 칸 왼쪽 끝에 붙는 1/8 블록으로 얇은 구분선, 없으면 사선
         separator_style = c.sep and { "▏", "▏" } or "slope",

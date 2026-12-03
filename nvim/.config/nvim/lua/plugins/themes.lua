@@ -13,7 +13,7 @@ return {
         dark_variant = "main", -- background=dark로 전환할 때 쓸 변형
         styles = {
           bold = true,
-          italic = true,
+          italic = false,
           -- nvim이 배경을 칠하지 않게 해서 터미널(Ghostty) 배경과 정확히 일치시킨다
           transparency = true,
         },
@@ -48,7 +48,8 @@ return {
       -- 옵션 설정 (취향에 따라 변경 가능)
       vim.g.gruvbox_material_background = "hard"     -- hard, medium, soft
       vim.g.gruvbox_material_foreground = "material" -- material, mix, original
-      vim.g.gruvbox_material_enable_italic = 1
+      vim.g.gruvbox_material_enable_italic = 0
+      vim.g.gruvbox_material_disable_italic_comment = 1
       vim.g.gruvbox_material_enable_bold = 1
       vim.g.gruvbox_material_transparent_background = 0 -- 1로 설정시 배경 투명
 
@@ -76,10 +77,10 @@ return {
             ["@variable.member.gotmpl"] = { fg = colors.yellow },      -- .Values.xxx 필드 체인
             ["@function.gotmpl"] = { fg = colors.yellow },             -- 함수 호출 (include 등)
             ["@function.builtin.gotmpl"] = { fg = colors.yellow },     -- len, eq, print 등
-            ["@keyword.conditional.gotmpl"] = { fg = colors.yellow, style = { "italic" } }, -- if, else, end, with
-            ["@keyword.repeat.gotmpl"] = { fg = colors.yellow, style = { "italic" } },     -- range, break, continue
-            ["@keyword.directive.gotmpl"] = { fg = colors.yellow, style = { "italic" } },  -- block, define
-            ["@keyword.directive.define.gotmpl"] = { fg = colors.yellow, style = { "italic" } },
+            ["@keyword.conditional.gotmpl"] = { fg = colors.yellow }, -- if, else, end, with
+            ["@keyword.repeat.gotmpl"] = { fg = colors.yellow },     -- range, break, continue
+            ["@keyword.directive.gotmpl"] = { fg = colors.yellow },  -- block, define
+            ["@keyword.directive.define.gotmpl"] = { fg = colors.yellow },
             ["@operator.gotmpl"] = { fg = colors.yellow },             -- | = :=
             ["@string.gotmpl"] = { fg = colors.yellow },               -- "string"
             ["@string.special.symbol.gotmpl"] = { fg = colors.yellow },
@@ -87,7 +88,7 @@ return {
             ["@number.float.gotmpl"] = { fg = colors.yellow },
             ["@boolean.gotmpl"] = { fg = colors.yellow },              -- true, false
             ["@constant.builtin.gotmpl"] = { fg = colors.yellow },     -- nil
-            ["@comment.gotmpl"] = { fg = colors.overlay0, style = { "italic" } }, -- 주석은 회색 유지
+            ["@comment.gotmpl"] = { fg = colors.overlay0 }, -- 주석은 회색 유지
             -- LSP 참조 하이라이트: VS Code 스타일 링크 (밑줄 + 배경)
             LspReferenceText = { bg = colors.surface1, style = { "underline" } },
             LspReferenceRead = { bg = colors.surface1, style = { "underline" } },
@@ -127,7 +128,7 @@ return {
           lualine_transparency = false, -- lualine 투명하게
         },
         styles = {
-          comments = "italic", -- 주석을 이탤릭체로
+          comments = "NONE",
           keywords = "NONE",
         },
         highlights = {
@@ -168,9 +169,9 @@ return {
       require("kanagawa").setup({
         compile = true,   -- 컴파일을 활성화하여 시작 속도 향상
         undercurl = true, -- undercurl 지원 활성화
-        commentStyle = { italic = true },
+        commentStyle = { italic = false },
         functionStyle = {},
-        keywordStyle = { italic = true },
+        keywordStyle = { italic = false },
         statementStyle = { bold = true },
         typeStyle = {},
         -- transparent = false,     -- 배경 투명 여부
@@ -191,7 +192,7 @@ return {
     enabled = vim.g.nvim_theme == "gruvbox",
     config = function()
       vim.g.gruvbox_contrast_dark = "hard" -- hard, medium, soft
-      vim.g.gruvbox_italic = 1             -- 이탤릭 활성화
+      vim.g.gruvbox_italic = 0
 
       vim.cmd("colorscheme gruvbox")
     end,
@@ -202,9 +203,9 @@ return {
     enabled = vim.g.nvim_theme == "onedark",
     config = function()
       require("onedark").setup({
-        comment_style = "italic",
-        keyword_style = "italic",
-        function_style = "italic",
+        comment_style = "none",
+        keyword_style = "none",
+        function_style = "none",
         variable_style = "none",
         dark_sidebar = true,
         dark_float = false,
@@ -253,23 +254,23 @@ return {
     enabled = vim.g.nvim_theme == "vague",
     config = function()
       require("vague").setup({
-        transparent = true,
+        transparent = false,
         bold = true,
-        italic = true,
+        italic = false,
         style = {
           boolean = "bold",
           number = "none",
           float = "none",
           error = "bold",
-          comments = "italic",
+          comments = "none",
           conditionals = "none",
           functions = "none",
           headings = "bold",
           operators = "none",
-          strings = "italic",
+          strings = "none",
           variables = "none",
           keywords = "none",
-          keyword_return = "italic",
+          keyword_return = "none",
           keywords_loop = "none",
           keywords_label = "none",
           keywords_exception = "none",
@@ -284,12 +285,12 @@ return {
             match_fuzzy = "bold",
           },
           dashboard = {
-            footer = "italic",
+            footer = "none",
           },
           lsp = {
             diagnostic_error = "bold",
             diagnostic_hint = "none",
-            diagnostic_info = "italic",
+            diagnostic_info = "none",
             diagnostic_ok = "none",
             diagnostic_warn = "bold",
           },
@@ -303,6 +304,20 @@ return {
         },
       })
       vim.cmd([[colorscheme vague]])
+    end,
+  },
+  {
+    -- 변형: zenwritten, neobones, rosebones, forestbones, nordbones, tokyobones, seoulbones, duckbones, zenburned, kanagawabones
+    "zenbones-theme/zenbones.nvim",
+    dependencies = { "rktjmp/lush.nvim" },
+    lazy = false,
+    priority = 1000,
+    enabled = vim.g.nvim_theme == "zenbones",
+    config = function()
+      vim.o.background = "dark" -- light, dark
+      vim.g.zenbones_italic_comments = false
+      vim.g.zenbones_italic_strings = false
+      vim.cmd("colorscheme zenbones")
     end,
   },
 }
