@@ -112,6 +112,8 @@ adjust-cursor-thickness = 2
 # 줄 높이를 늘리면 글자와 커서는 셀 가운데에 놓여 윗줄 세그먼트와 간격이 생김
 # (powerline 세그먼트는 셀 높이에 맞춰 같이 늘어남). adjust-cursor-height는 반영이 안 되어 제거
 adjust-cell-height = 30%
+# 선 문자(herdr 테두리, nvim 구분선 등) 두께 보정값(px): 기본 두께에 더하는 양
+adjust-box-thickness = 1
 
 # Link clicking (cmd+click to open URLs)
 link-url = true
