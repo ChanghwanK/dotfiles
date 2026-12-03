@@ -99,6 +99,29 @@ keybind = ctrl+b>shift+f=text:\x02F
 keybind = ctrl+b>ctrl+b=text:\x02\x02
 keybind = ctrl+b>o=text:\x02o
 
+# cmd+t: herdr 새 탭 (prefix+c). titlebar hidden에서는 Ghostty 탭을 못 써서 새 창이 열리므로 대체
+keybind = cmd+t=text:\x02c
+
+# cmd+1~9: herdr 탭 이동 (prefix+1~9). Ghostty 기본값이 문자 키(1)와 물리 키(digit_1) 양쪽에 있어 둘 다 덮어씀
+keybind = cmd+1=text:\x021
+keybind = cmd+digit_1=text:\x021
+keybind = cmd+2=text:\x022
+keybind = cmd+digit_2=text:\x022
+keybind = cmd+3=text:\x023
+keybind = cmd+digit_3=text:\x023
+keybind = cmd+4=text:\x024
+keybind = cmd+digit_4=text:\x024
+keybind = cmd+5=text:\x025
+keybind = cmd+digit_5=text:\x025
+keybind = cmd+6=text:\x026
+keybind = cmd+digit_6=text:\x026
+keybind = cmd+7=text:\x027
+keybind = cmd+digit_7=text:\x027
+keybind = cmd+8=text:\x028
+keybind = cmd+digit_8=text:\x028
+keybind = cmd+9=text:\x029
+keybind = cmd+digit_9=text:\x029
+
 # Shell Integration
 shell-integration = zsh
 # 셸 통합이 프롬프트에서 커서 모양을 덮어쓰지 않도록 끄고, 아래 cursor-style로 고정
