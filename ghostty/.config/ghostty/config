@@ -4,9 +4,10 @@
 # Theme
 # theme = Guezwhoz
 # theme = Aizen Dark
-theme = Rose Pine Dawn
+# theme = Rose Pine Dawn
+theme = Ghostty Default Style Dark
 # 참고 화면과 동일한 배경으로 맞춤 (테마 기본값 #faf4ed보다 밝고 분홍 쪽)
-background = #fcf7f3
+# background = #fcf7f3  (Rose Pine Dawn용, 다크 테마에서는 비활성)
 
 # Window & General
 window-decoration = true
@@ -120,7 +121,7 @@ keybind = cmd+shift+r=prompt_tab_title
 
 # 회색 보조 텍스트(ANSI bright black, Claude Code dim 텍스트 등)가 밝은 배경에서 옅어 대비를 올림
 # Rose Pine Dawn 기본값 8=#9893a5 (muted) -> 더 진한 톤
-palette = 8=#6e6a86
+# palette = 8=#6e6a86  (Rose Pine Dawn용, 다크 테마에서는 비활성)
 
 # dim(faint) 속성으로 렌더링되는 보조 텍스트가 배경에 묻혀 불투명도를 올림 (기본값 0.5)
 faint-opacity = 0.8
