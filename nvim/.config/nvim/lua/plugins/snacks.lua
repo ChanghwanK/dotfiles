@@ -357,20 +357,32 @@ return {
       })
     end, "n", { desc = "Find Class" })
 
-    -- 마지막 버퍼를 닫으면 대시보드 표시
+    -- 마지막 버퍼를 닫으면 편집 창에 대시보드 표시 (플로팅으로 띄우면 explorer까지 전체 화면을 덮음)
+    local _dashboard_pending = false
     vim.api.nvim_create_autocmd("BufDelete", {
       callback = function(ev)
         -- dashboard 버퍼 삭제 시 무시 (explorer confirm 시 충돌 방지)
         if vim.bo[ev.buf].filetype == "snacks_dashboard" then
           return
         end
+        -- 여러 버퍼를 한 번에 닫아도 대시보드는 하나만 띄움
+        if _dashboard_pending then return end
+        _dashboard_pending = true
         vim.schedule(function()
+          _dashboard_pending = false
           -- 이름 있는 버퍼만 카운트 (Neovim 자동 생성 [No Name] 제외)
           local real_bufs = vim.tbl_filter(function(b)
             return vim.bo[b].buflisted and vim.api.nvim_buf_get_name(b) ~= ""
           end, vim.api.nvim_list_bufs())
-          if #real_bufs == 0 then
-            Snacks.dashboard()
+          if #real_bufs > 0 then return end
+          -- explorer 등 사이드바와 플로팅을 뺀 편집 창
+          for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+            local buf = vim.api.nvim_win_get_buf(win)
+            if vim.api.nvim_win_get_config(win).relative == "" and vim.bo[buf].buflisted then
+              vim.api.nvim_set_current_win(win)
+              Snacks.dashboard({ win = win })
+              return
+            end
           end
         end)
       end,
