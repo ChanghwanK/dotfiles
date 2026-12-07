@@ -53,6 +53,8 @@ opt.encoding = "UTF-8"
 opt.cmdheight = 1
 opt.scrolloff = 10
 opt.mouse:append("a")
+opt.splitright = true -- 세로 분할(:vsplit, picker <C-v>)을 오른쪽에 연다
+opt.splitbelow = true -- 가로 분할(:split, picker <C-s>)을 아래에 연다
 
 -- 아이콘 폰트 설정
 vim.g.have_nerd_font = true  -- NerdFont 사용 표시
