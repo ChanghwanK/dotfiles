@@ -1,6 +1,7 @@
 return {
     "utilyre/barbecue.nvim",
     name = "barbecue",
+    enabled = false, -- 파일 경로는 lualine(하단 상태줄)으로 옮김. 상단 경로줄을 되살리려면 true
     version = "*",
     dependencies = {
       "SmiteshP/nvim-navic",

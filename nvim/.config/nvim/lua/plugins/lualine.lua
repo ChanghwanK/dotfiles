@@ -61,7 +61,11 @@ return {
           'diff',
           'diagnostics',
         },
-        lualine_c = {'filename'},
+        -- 파일 종류 아이콘 + cwd 기준 상대 경로 (예:  src/components/footer.tsx)
+        lualine_c = {
+          { 'filetype', icon_only = true, colored = true, padding = { left = 1, right = 0 } },
+          { 'filename', path = 1, symbols = { modified = ' ●', readonly = ' ', unnamed = '[No Name]' } },
+        },
         -- lualine_x 섹션에 함수 추가
         lualine_x = {
           { python_env, color = { fg = '#ffbc03' } }, -- 노란색 아이콘 (선택사항)
