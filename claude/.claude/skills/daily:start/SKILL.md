@@ -7,6 +7,7 @@ description: |
   트리거 키워드: "하루 시작", "daily start", "오늘 할 것들", "오늘 할 일 정리", "밤사이 이슈",
   "어제 뭐 했지", "이어서 할 일", "업무 일지", "보드 반영해", "상태 동기화", "/daily:start".
 model: sonnet
+effort: medium
 allowed-tools:
   - Bash(bash /Users/changhwan/.claude/skills/daily:start/scripts/env-init.sh *)
   - Bash(python3 /Users/changhwan/.claude/skills/daily:start/scripts/render-report.py *)

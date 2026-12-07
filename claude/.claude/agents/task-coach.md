@@ -17,6 +17,7 @@ description: |
   - "하루 시작하자" → task-coach
   - "밤사이 인프라 이슈랑 메일 보고 오늘 할 거 정리해줘" → task-coach
 model: sonnet
+effort: medium
 color: green
 ---
 

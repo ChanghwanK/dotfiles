@@ -4,6 +4,8 @@ description: |
   하루 시작 페이지 다시 보기 스킬. daily:start가 오늘(또는 지정한 날짜) 게시한 하루 시작 Artifact를 새로 만들지 않고 그대로 다시 연다. 완료 체크와 직접 추가한 항목도 그대로 보인다.
   사용 시점: (1) 아침에 만든 하루 시작 화면을 다시 볼 때, (2) 지난 날짜의 하루 시작 페이지를 열 때.
   트리거 키워드: "하루 시작 다시 보기", "브리핑 다시 열어줘", "오늘 보드 열어줘", "daily brief", "/daily:brief".
+model: haiku
+effort: low
 allowed-tools:
   - Bash(python3 /Users/changhwan/.claude/skills/daily:brief/scripts/find-brief.py *)
 ---
