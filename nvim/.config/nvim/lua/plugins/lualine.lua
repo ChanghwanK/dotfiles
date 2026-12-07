@@ -51,8 +51,9 @@ return {
       options = {
         theme = lualine_theme,
         icons_enabled = true,
-        component_separators = { left = '', right = ''},
-        section_separators = { left = '', right = ''},
+        -- powerline 화살표 (Nerd Font: U+E0B0~E0B3)
+        component_separators = { left = "\u{e0b1}", right = "\u{e0b3}" },
+        section_separators = { left = "\u{e0b0}", right = "\u{e0b2}" },
       },
       sections = {
         lualine_a = {'mode'},
@@ -63,7 +64,7 @@ return {
         },
         -- 파일 종류 아이콘 + cwd 기준 상대 경로 (예:  src/components/footer.tsx)
         lualine_c = {
-          { 'filetype', icon_only = true, colored = true, padding = { left = 1, right = 0 } },
+          { 'filetype', icon_only = true, colored = true, separator = '', padding = { left = 1, right = 0 } },
           { 'filename', path = 1, symbols = { modified = ' ●', readonly = ' ', unnamed = '[No Name]' } },
         },
         -- lualine_x 섹션에 함수 추가
