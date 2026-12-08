@@ -37,15 +37,40 @@ setopt SHARE_HISTORY
 export EDITOR='nvim'
 export PATH=/opt/homebrew/bin:$PATH
 
-# fzf 색상: Ghostty 테마(Rose Pine Dawn)와 맞춘다.
-# fzf는 터미널 배경을 감지하지 않고 dark 스킴을 기본값으로 쓰므로, 밝은 배경에서
-# 현재 줄만 어둡게 반전되는 문제를 막기 위해 명시한다. 테마를 바꾸면 이 값도 함께 바꾼다.
-# 회색 계열(info, border)은 Ghostty config의 palette 8과 같은 #6e6a86으로 대비를 맞췄다.
+# fzf 색상: Ghostty 다크 테마 + Neovim rose-pine-main과 맞춘다 (Rose Pine main 팔레트).
+# bg/gutter는 -1로 두어 터미널 배경을 그대로 쓴다. 테마를 바꾸면 이 값도 함께 바꾼다.
+# 이전 Rose Pine Dawn(라이트) 값은 ~/.zshrc.bak-20261202에 있다.
 export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS} \
-  --color=bg:-1,bg+:#f2e9e1,fg:#575279,fg+:#575279 \
-  --color=hl:#d7827e,hl+:#b4637a \
-  --color=info:#6e6a86,border:#cecacd,gutter:-1 \
-  --color=prompt:#286983,pointer:#b4637a,marker:#ea9d34,spinner:#907aa9,header:#56949f"
+  --color=bg:-1,bg+:#26233a,fg:#908caa,fg+:#e0def4 \
+  --color=hl:#ebbcba,hl+:#ebbcba \
+  --color=info:#9ccfd8,border:#403d52,gutter:-1 \
+  --color=prompt:#908caa,pointer:#c4a7e7,marker:#eb6f92,spinner:#f6c177,header:#31748f"
+
+# fzf 파일 선택을 Ctrl+O에 둔다 (craftzdog fzf.fish의 Search Directory와 같은 동작).
+# 화면 옵션은 fzf.fish 기본값(--cycle --border --height=90% --preview-window=wrap --marker="*")에 맞춘다.
+export FZF_CTRL_T_COMMAND='fd --type f --type d --hidden --exclude .git --color=always'
+export FZF_CTRL_T_OPTS="--ansi --multi --cycle --border --height=90% \
+  --preview-window=wrap --marker='*' --prompt 'Directory> ' \
+  --preview '[[ -d {} ]] && ls -A -F {} || bat --color=always --style=numbers --line-range=:500 {}'"
+source <(fzf --zsh)
+bindkey '^T' transpose-chars          # fzf 기본 Ctrl+T를 되돌림
+bindkey '^R' fzf_history_search       # 기존 zsh-fzf-history-search 유지
+
+# Ctrl+O: 빈 줄이면 nvim으로 바로 열고, vim/nvim 뒤에서 누르면 고른 뒤 바로 실행한다.
+# 다른 명령 뒤에서는 경로만 넣고, 취소하면 원래 줄로 되돌린다.
+fzf-file-open-widget() {
+  local orig=$BUFFER
+  [[ -z $BUFFER ]] && BUFFER='nvim ' && CURSOR=$#BUFFER
+  local before=$BUFFER
+  zle fzf-file-widget
+  if [[ $BUFFER != $before && $BUFFER == (vim|nvim)\ * ]]; then
+    zle accept-line
+  elif [[ $BUFFER == $before ]]; then
+    BUFFER=$orig; CURSOR=$#BUFFER
+  fi
+}
+zle -N fzf-file-open-widget
+bindkey '^O' fzf-file-open-widget
 
 # build_prompt() {
 #   RETVAL=$?
