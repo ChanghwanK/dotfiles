@@ -4,7 +4,13 @@
 세션별 작업 사실(무엇을 물었고, 어디서 멈췄는지)을 추출하는 스크립트.
 
 사용법:
-  python3 extract-work.py [--date YYYY-MM-DD]
+  python3 extract-work.py [--date YYYY-MM-DD] [--by-activity]
+
+날짜 기준:
+  기본          파일 수정일이 그 날짜인 세션. weekly:plan과 work:tracking이 이 동작에 맞춰 보정하므로 바꾸지 않는다
+  --by-activity 그 날짜(KST)에 사용자 메시지가 있는 세션. 자정을 넘겨 이어진 세션도 잡는다.
+                user_messages와 message_count는 그 날짜 것만, later_messages는 그 뒤 메시지,
+                last_assistant와 ended_at은 지금까지의 마지막 값이다
 
 출력: JSON
   {
@@ -121,9 +127,18 @@ def to_display_time(ts: str | None) -> str | None:
     return parsed.astimezone(DISPLAY_TZ).isoformat(timespec="seconds")
 
 
+def display_date(ts: str | None) -> date | None:
+    """UTC ISO8601 문자열의 KST 날짜. 해석할 수 없으면 None"""
+    try:
+        return datetime.fromisoformat(to_display_time(ts)).date()
+    except (TypeError, ValueError):
+        return None
+
+
 def summarize_session(jsonl_path: Path) -> dict:
     """transcript 한 개를 한 번 읽어 세션 사실을 모은다"""
     user_messages: list[str] = []
+    message_dates: list[date | None] = []
     title = None
     cwd = None
     first_ts = None
@@ -166,6 +181,7 @@ def summarize_session(jsonl_path: Path) -> dict:
                     for text in texts:
                         if is_meaningful_message(text):
                             user_messages.append(text[:MESSAGE_EXCERPT_CHARS].strip())
+                            message_dates.append(display_date(ts))
                 else:
                     joined = "\n".join(t for t in texts if t.strip())
                     if joined:
@@ -182,6 +198,19 @@ def summarize_session(jsonl_path: Path) -> dict:
         "ended_at": to_display_time(last_ts),
         "message_count": len(user_messages),
         "last_assistant": last_assistant,
+        "message_dates": message_dates,
+    }
+
+
+def limit_to_activity(summary: dict, target: date) -> dict:
+    """user_messages를 target 날짜로 좁히고, 그 뒤 메시지는 later_messages로 나눈 새 summary를 돌려준다"""
+    dated = list(zip(summary["message_dates"], summary["user_messages"]))
+    on_day = [m for d, m in dated if d == target]
+    return {
+        **summary,
+        "user_messages": on_day,
+        "message_count": len(on_day),
+        "later_messages": [m for d, m in dated if d and d > target],
     }
 
 
@@ -199,6 +228,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", default="today",
                         help="날짜 (today 또는 YYYY-MM-DD)")
+    parser.add_argument("--by-activity", action="store_true",
+                        help="파일 수정일 대신 그 날짜에 사용자 메시지가 있는 세션을 고른다")
     args = parser.parse_args()
 
     if args.date == "today":
@@ -220,11 +251,17 @@ def main():
         project_name = parse_project_name(dir_name)
 
         for jsonl_file in sorted(project_dir.glob("*.jsonl")):
-            # 해당 날짜에 수정된 파일만 (None = 삭제된 파일, skip)
-            if get_file_date(jsonl_file) != target_date:
+            modified = get_file_date(jsonl_file)  # None = 삭제된 파일, skip
+            if modified is None:
+                continue
+            # 활동 기준에서도 target보다 먼저 멈춘 파일에는 그날 메시지가 있을 수 없어 읽지 않는다
+            if modified < target_date or (modified != target_date and not args.by_activity):
                 continue
 
             summary = summarize_session(jsonl_file)
+            if args.by_activity:
+                summary = limit_to_activity(summary, target_date)
+            del summary["message_dates"]
             if not summary["user_messages"]:
                 continue
 

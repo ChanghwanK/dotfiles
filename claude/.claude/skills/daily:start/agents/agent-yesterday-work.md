@@ -22,8 +22,10 @@ allowed-tools:
 
 1. **세션 로그**
    ```bash
-   python3 /Users/changhwan/.claude/skills/daily:start/scripts/extract-work.py --date {prev_workday}
+   python3 /Users/changhwan/.claude/skills/daily:start/scripts/extract-work.py --date {prev_workday} --by-activity
    ```
+   - 어제 메시지가 있는 세션이다. 자정을 넘겨 이어진 세션도 들어온다. `user_messages`는 어제 것만, `later_messages`는 그 뒤(오늘 새벽·아침) 메시지, `last_assistant`·`ended_at`은 지금까지의 마지막 값이다
+   - `later_messages`가 있거나 `ended_at`이 오늘이면 `stopped_at`·`next_action`은 어제 끝이 아니라 마지막 발화 기준으로 쓴다. 타임라인의 `end`는 어제 24:00으로 자르고 `evidence`에 "오늘 HH:MM까지 이어짐"을 적는다
    - 세션마다 `title`, `cwd`, `started_at`·`ended_at`(이미 KST, `+09:00`), `user_messages`, `last_assistant`가 있다
    - 세션이 직전 근무일보다 앞날에 시작했으면 `start`를 `{prev_workday}` 00:00으로 자르고 `evidence`에 시작일을 적는다. 타임라인은 하루 단위로 그린다
 2. **어제 손댄 내 PR**
@@ -41,7 +43,7 @@ allowed-tools:
    - `body.tomorrow_items[]`마다 `links`에서 `https://github.com/<owner>/<repo>/pull/<n>` URL을 고른다. 링크 없이 글에만 있는 `#<n>`은 `https://github.com/riiid/kubernetes/pull/<n>`으로 본다
    - 고른 PR(최대 8건)마다 `gh pr view <url> --json number,title,state,mergedAt,updatedAt,url`
    - 일지가 없거나(`error`) Tomorrow가 비면 이 단계를 건너뛴다. 조회 실패는 `errors`에 남긴다
-- open PR이 있으면 `gh pr view <url> --json reviewDecision,statusCheckRollup,mergeable`로 막힌 곳(리뷰 대기, CI 실패, 충돌)을 확인한다. 최대 5건
+- open PR이 있으면 `gh pr view <url> --json reviewDecision,statusCheckRollup,mergeable`로 막힌 곳(리뷰 대기, CI 실패, 충돌)을 확인한다. 최대 5건. `reviewDecision`이 비어 있으면 리뷰가 필수가 아닌 레포이므로 "리뷰 대기"로 쓰지 않는다
 - 어제 merged된 PR은 `gh pr view <url> --json body,mergedAt`로 본문을 읽는다. 최대 5건. 본문의 결정·근거·감수하는 것 절이 상태 판정의 근거다
 
 ## 스레드로 묶기

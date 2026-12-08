@@ -3,8 +3,9 @@
 성장 기록 CLI (daily:retrospective의 성장 증거와 성장 판정용).
 
 Usage:
-  python3 growth-log.py append-day --date D --evidence '[{"type": "알게 된 것", "text": "..."}]' \
+  python3 growth-log.py append-day --date D [--evidence '[{"type": "판단할 수 있게 된 것", "text": "..."}]' | --no-evidence] \
       [--prediction '{"text": "...", "check_by": "YYYY-MM-DD"}']
+      (--evidence도 --no-evidence도 없으면 '미응답'으로 기록한다)
   python3 growth-log.py due-predictions --date D
   python3 growth-log.py score-prediction --date D --items '[{"id": "P-2026-11-20-1", "verdict": "맞음", "note": "..."}]'
   python3 growth-log.py status --date D
@@ -35,8 +36,11 @@ JUDGMENT_DUE_DAYS = 14
 JUDGMENT_OVERDUE_DAYS = 28
 STAGE_NORMAL, STAGE_DUE, STAGE_OVERDUE = "normal", "due", "overdue"
 
-EVIDENCE_TYPES = ("알게 된 것", "할 수 있게 된 것", "약점", "채점된 예측")
-NO_EVIDENCE = "없음"
+# 성장 기준의 정본은 references/review-coach.md "성장을 보는 관점"이다. 이 스크립트는 형식만 검사하고 의미는 판정하지 않는다.
+# 예측 채점은 증거 유형이 아니다(score-prediction으로 따로 기록한다). 과거 기록의 다른 유형 문자열은 읽기만 한다
+EVIDENCE_TYPES = ("판단할 수 있게 된 것", "새로 고려하게 된 것", "할 수 있게 된 것", "약점")
+NO_EVIDENCE = "없음"  # 사용자가 직접 "없음"이라고 답한 날
+NO_ANSWER = "미응답"  # 2번을 비웠거나 건너뛴 날. 성장 없음으로 세지 않는다
 VERDICT_HIT, VERDICT_MISS, VERDICT_UNKNOWN = "맞음", "틀림", "판정 못 함"
 VALID_VERDICTS = (VERDICT_HIT, VERDICT_MISS, VERDICT_UNKNOWN)
 
@@ -126,6 +130,10 @@ def has_evidence(entries):
     return any(e["type"] is not None and e["text"] != NO_EVIDENCE for e in entries)
 
 
+def is_unanswered(entries):
+    return any(e["type"] is None and e["text"] == NO_ANSWER for e in entries) and not has_evidence(entries)
+
+
 # ---------- 명령 ----------
 
 def next_prediction_id(log, day):
@@ -136,6 +144,8 @@ def next_prediction_id(log, day):
 def cmd_append_day(args):
     day = parse_date(args.date).isoformat()
     evidence = json.loads(args.evidence) if args.evidence else []
+    if args.evidence and not evidence:
+        fail("empty --evidence: use --no-evidence for an explicit '없음', or omit both for 미응답")
     bad = [e for e in evidence if e.get("type") not in EVIDENCE_TYPES or not one_line(e.get("text"))]
     if bad:
         fail("invalid evidence", items=bad, valid_types=EVIDENCE_TYPES)
@@ -147,8 +157,13 @@ def cmd_append_day(args):
     lines = [f"## {day} 성장 기록"]
     if evidence:
         lines += [f"- 증거({e['type']}): {one_line(e['text'])}" for e in evidence]
-    else:
+        state = "evidence"
+    elif args.no_evidence:
         lines.append(f"- 증거: {NO_EVIDENCE}")
+        state = "none"
+    else:
+        lines.append(f"- 증거: {NO_ANSWER}")
+        state = "unanswered"
     prediction_id = None
     if args.prediction:
         prediction = json.loads(args.prediction)
@@ -158,7 +173,7 @@ def cmd_append_day(args):
         prediction_id = next_prediction_id(log, day)
         lines.append(f"- 예측 {prediction_id} (확인 {check_by}): {one_line(prediction['text'])}")
     append_to_log("\n".join(lines))
-    print(json.dumps({"appended": day, "evidence": len(evidence), "prediction_id": prediction_id,
+    print(json.dumps({"appended": day, "evidence": len(evidence), "state": state, "prediction_id": prediction_id,
                       "log_path": GROWTH_LOG_PATH}, ensure_ascii=False))
 
 
@@ -188,10 +203,14 @@ def cmd_score_prediction(args):
 
 
 def no_evidence_streak(log, day):
-    """오늘(포함)부터 거슬러 기록된 날 기준으로 증거 없음이 몇 번 연속인가. 기록 없는 날은 세지 않는다."""
+    """오늘(포함)부터 거슬러, 사용자가 직접 "없음"이라고 답한 날이 몇 번 연속인가.
+    기록 없는 날과 미응답인 날은 세지도 끊지도 않는다(건너뛴 날을 성장 없음으로 보지 않는다)."""
     streak = 0
     for recorded in sorted((d for d in log["days"] if d <= day), reverse=True):
-        if has_evidence(log["days"][recorded]):
+        entries = log["days"][recorded]
+        if is_unanswered(entries):
+            continue
+        if has_evidence(entries):
             break
         streak += 1
     return streak
@@ -244,6 +263,7 @@ def cmd_period(args):
         "period": {"from": start, "to": end},
         "recorded_days": len(days),
         "days_with_evidence": len([e for e in days.values() if has_evidence(e)]),
+        "unanswered_days": len([e for e in days.values() if is_unanswered(e)]),
         "evidence": evidence,
         "predictions": predictions,
         "hit_rate": f"{len(hits)}/{len(scored)}" if scored else None,
@@ -282,7 +302,10 @@ def main():
 
     p = sub.add_parser("append-day", help="그날의 성장 증거와 예측 기록")
     p.add_argument("--date", required=True)
-    p.add_argument("--evidence", help="JSON 배열. 비우면 '증거: 없음'으로 기록")
+    evidence_group = p.add_mutually_exclusive_group()
+    evidence_group.add_argument("--evidence", help="JSON 배열. 사용자가 쓴 증거 문장")
+    evidence_group.add_argument("--no-evidence", action="store_true",
+                                help="사용자가 직접 '없음'이라고 답했을 때. 둘 다 빼면 '미응답'으로 기록")
     p.add_argument("--prediction", help='JSON 객체 {"text": "...", "check_by": "YYYY-MM-DD"}')
     p.set_defaults(func=cmd_append_day)
 

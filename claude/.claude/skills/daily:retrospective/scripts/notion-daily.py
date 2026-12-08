@@ -5,7 +5,7 @@ Usage:
   python3 notion-daily.py read --date today|yesterday|YYYY-MM-DD
   python3 notion-daily.py append-coach-tomorrow --page-id ID --items '["...", "..."]' [--dry-run]
   python3 notion-daily.py append-todos --page-id ID --items '["...", "..."]' [--dry-run]
-  python3 notion-daily.py append-todos --page-id ID --tree '[{"text": "...", "link": "PLE-1", "children": [{"text": "..."}]}]' [--parent-block ID] [--no-prop] [--dry-run]
+  python3 notion-daily.py append-todos --page-id ID --tree '[{"text": "...", "link": "PLE-1", "children": [{"text": "..."}]}]' [--parent-block ID | --group 주요|단순|이슈] [--no-prop] [--dry-run]
   python3 notion-daily.py list-todo-parents --page-id ID
   python3 notion-daily.py carry-yesterday --page-id ID --from-date YYYY-MM-DD [--create-section] [--dry-run]
 
@@ -18,6 +18,7 @@ Usage:
 
 import sys
 import json
+import time
 import urllib.request
 import urllib.parse
 import urllib.error
@@ -36,6 +37,10 @@ def get_token():
     return token
 
 
+REQUEST_TIMEOUT = 30  # 초. 응답이 멈춰도 무한정 기다리지 않는다
+RETRY_CODES = {429, 500, 502, 503, 504}
+
+
 def notion_request(token, method, path, body=None):
     url = f"https://api.notion.com/v1{path}"
     headers = {
@@ -44,14 +49,29 @@ def notion_request(token, method, path, body=None):
         "Content-Type": "application/json",
     }
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(req) as resp:
-            return json.loads(resp.read())
-    except urllib.error.HTTPError as e:
-        err_body = e.read().decode()
-        print(f"HTTP {e.code}: {err_body}", file=sys.stderr)
-        sys.exit(1)
+    # 429(요청 제한)·5xx·네트워크 오류는 Retry-After 헤더만큼(없으면 2, 4, 8초) 기다려 최대 3번 다시 보낸다.
+    # 상위 블록을 만든 뒤 하위를 따로 붙이는 명령(carry-yesterday 등)이 중간에 끊겨 하위가 빠지는 것을 막는다
+    for attempt in range(4):
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
+                return json.loads(resp.read())
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode()
+            if e.code in RETRY_CODES and attempt < 3:
+                wait = float(e.headers.get("Retry-After") or 2 ** (attempt + 1))
+                print(f"HTTP {e.code}: {wait:.0f}초 뒤 다시 시도 ({attempt + 1}/3)", file=sys.stderr)
+                time.sleep(wait)
+                continue
+            print(f"HTTP {e.code}: {err_body}", file=sys.stderr)
+            sys.exit(1)
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            if attempt < 3:
+                print(f"네트워크 오류({e}): {2 ** (attempt + 1)}초 뒤 다시 시도 ({attempt + 1}/3)", file=sys.stderr)
+                time.sleep(2 ** (attempt + 1))
+                continue
+            print(f"네트워크 오류: {e}", file=sys.stderr)
+            sys.exit(1)
 
 
 # ── data source resolution (Notion-Version 2025-09-03) ────────
@@ -149,6 +169,10 @@ WORRY_TOGGLE_PREFIX = "고민"
 # 않게 제목을 따로 둔다. 템플릿에 없는 구역이라 missing_sections 검사 대상이 아니다.
 COACH_TOMORROW_SECTION = "회고 코치 추천"
 COLUMN_SECTIONS[re.sub(r"\W", "", COACH_TOMORROW_SECTION).lower()] = COACH_TOMORROW_SECTION
+# Today 칸 안의 분류 토글 제목(템플릿 "@Today 업무 일지"). 할 일은 제목 블록의 자식으로 들어간다.
+# 다른 제목과 달리 칸을 끝내지 않고, 자식 할 일을 Today 칸의 최상위 할 일로 읽는다(--group 키 → 제목 글)
+TODO_GROUPS = {"주요": "💫 주요 업무", "단순": "☑️ 단순 업무", "이슈": "🚨 이슈 처리"}
+TODO_GROUP_BY_NORM = {re.sub(r"\W", "", v).lower(): k for k, v in TODO_GROUPS.items()}
 
 
 def norm(text):
@@ -203,10 +227,17 @@ def collect_links(node):
 
 
 def flatten_todos(nodes, depth=0):
+    """프로젝트 토글(체크박스 없는 묶음)은 예전 프로젝트 to_do와 같은 자리(depth)에 미체크 항목으로 보이고
+    project: true가 붙는다. 읽는 쪽이 계획한 일의 구조를 예전과 같게 보도록."""
     todos = []
     for n in nodes:
-        if n["type"] == "to_do" and n["text"].strip():
-            todos.append({"text": n["text"].strip(), "checked": bool(n["checked"]), "depth": depth})
+        if n["type"] in ("to_do", "toggle") and n["text"].strip():
+            item = {"text": n["text"].strip(), "checked": bool(n["checked"]), "depth": depth}
+            if n.get("group"):
+                item["group"] = n["group"]
+            if n["type"] == "toggle":
+                item["project"] = True
+            todos.append(item)
             todos.extend(flatten_todos(n["children"], depth + 1))
     return todos
 
@@ -219,8 +250,19 @@ def parse_column(column, sections):
             name = COLUMN_SECTIONS[norm(n["text"])]
             current = sections.setdefault(name, {
                 "parent_id": column["id"], "heading_id": n["id"],
-                "last_block_id": n["id"], "nodes": [],
+                "last_block_id": n["id"], "nodes": [], "groups": {},
             })
+            continue
+        group = TODO_GROUP_BY_NORM.get(norm(n["text"])) if n["type"].startswith("heading_") else None
+        if group and current is not None and (current is sections.get("Todos") or current is sections.get("Yesterday")):
+            # 분류 토글 제목(Today 칸, 그리고 carry-yesterday가 옮겨 만든 Yesterday 칸):
+            # 자식 할 일을 그 칸의 할 일로 읽고 어느 분류인지 표시한다.
+            # 칸 끝에 덧붙일 위치(last_block_id)는 칸의 직계 자식이어야 해서 제목 id로 둔다
+            current["groups"][group] = n["id"]
+            for c in n["children"]:
+                c["group"] = group
+                current["nodes"].append(c)
+            current["last_block_id"] = n["id"]
             continue
         if n["type"] == "divider" or n["type"].startswith("heading_"):
             current = None
@@ -385,7 +427,7 @@ def copy_block(raw):
         return {"object": "block", "type": "divider", "divider": {}}
     src = raw.get(t, {})
     data = {"rich_text": [writable_rich(r) for r in src.get("rich_text", [])]}
-    for key in ("checked", "color", "icon"):
+    for key in ("checked", "color", "icon", "is_toggleable"):
         if src.get(key) is not None:  # GET은 icon: null을 줄 수 있지만 쓰기는 null을 거부한다
             data[key] = src[key]
     return {"object": "block", "type": t, t: data}
@@ -534,6 +576,7 @@ def cmd_carry_yesterday(args):
     어제 Tomorrow는 오늘 Top 3·주제 후보로 따로 쓰인다.
     Yesterday 칸에 같은 최상위 글이 이미 있으면 건너뛰어 다시 실행해도 중복되지 않는다.
     빈 자리 표시 항목(글 없음)은 옮기지 않는다. 기존 블록은 고치거나 지우지 않는다.
+    어제 Today의 분류 토글(주요·단순·이슈) 안 할 일은 Yesterday 칸에 같은 토글을 만들어(없을 때만) 그 안에 옮긴다.
     """
     token = get_token()
     src_page = find_page(token, resolve_date(args.from_date))
@@ -590,16 +633,69 @@ def cmd_carry_yesterday(args):
             print(json.dumps({"success": False, "error": "Yesterday 칸을 만들었지만 다시 읽지 못했습니다"}, ensure_ascii=False))
             sys.exit(1)
 
-    already = {norm(n["text"]) for n in yesterday["nodes"] if n["text"].strip()}
+    # 중복은 분류 안에서만 본다(같은 프로젝트가 주요·단순 토글에 따로 있을 수 있다)
+    def carry_key(n):
+        return (n.get("group"), norm(n["text"]))
+
+    already = {carry_key(n) for n in yesterday["nodes"] if n["text"].strip()}
     items = [n for n in source["nodes"] if n["text"].strip()]
-    new_items = [n for n in items if norm(n["text"]) not in already]
-    skipped = [n["text"].strip() for n in items if norm(n["text"]) in already]
+    new_items = [n for n in items if carry_key(n) not in already]
+    skipped = [n["text"].strip() for n in items if carry_key(n) in already]
+
+    # 어제 Today의 분류 토글은 Yesterday 칸에도 같은 토글을 만들어 그 안에 옮긴다(없을 때만 만든다)
+    groups = dict(yesterday.get("groups") or {})
+
+    def group_parent(g, after):
+        """분류 g의 Yesterday 토글 id와, 칸 직계 자식 기준으로 다음에 이어 붙일 자리를 돌려준다."""
+        if g in groups:
+            return groups[g], after
+        title = TODO_GROUPS[g]
+        heading = {"object": "block", "type": "heading_3",
+                   "heading_3": {"rich_text": [{"type": "text", "text": {"content": title}}], "is_toggleable": True}}
+        if args.dry_run:
+            groups[g] = None
+            return None, after
+        body = {"children": [heading]}
+        if after:
+            body["after"] = after
+        notion_request(token, "PATCH", f"/blocks/{yesterday['parent_id']}/children", body)
+        # 같은 칸(below_today 배치)에 Today의 같은 이름 토글이 있을 수 있어 이름이 아니라 만든 자리로 찾는다
+        kids = read_children_raw(token, yesterday["parent_id"])
+        ids = [k["id"] for k in kids]
+        pos = ids.index(after) + 1 if after in ids else len(ids) - 1
+        made_block = kids[pos] if pos < len(kids) else None
+        if not made_block or made_block["type"] != "heading_3" or \
+                norm(rich_text_to_plain(made_block["heading_3"].get("rich_text", []))) != norm(title):
+            print(json.dumps({"success": False, "error": f"새로 만든 분류 토글 '{title}'의 자리를 확인하지 못했습니다"},
+                             ensure_ascii=False))
+            sys.exit(1)
+        made = made_block["id"]
+        groups[g] = made
+        return made, made
 
     unsupported, after, created = [], yesterday["last_block_id"], 0
-    for n in new_items:  # 상위 항목마다 따로 붙여 순서를 지킨다(after는 직전에 만든 블록)
+    for n in new_items:  # 상위 항목마다 따로 붙여 순서를 지킨다(after는 칸 직계 자식 중 직전에 만든 블록)
         raw = notion_request(token, "GET", f"/blocks/{n['id']}")
         if raw["type"] not in CARRY_TYPES:
             unsupported.append(raw["type"])
+            continue
+        g = n.get("group")
+        if g:
+            had = g in groups
+            parent, after = group_parent(g, after)
+            created += 0 if had else 1
+            if args.dry_run:
+                created += carry_tree(token, [raw], parent, None, True, unsupported)
+                continue
+            # 토글 안에서는 끝에 붙여 어제 순서를 지킨다
+            resp = notion_request(token, "PATCH", f"/blocks/{parent}/children", {"children": [copy_block(raw)]})
+            results = resp.get("results", [])
+            new_id = next((r["id"] for r in reversed(results)
+                           if norm(rich_text_to_plain(r.get(r["type"], {}).get("rich_text", []))) == norm(n["text"])),
+                          results[-1]["id"])
+            created += 1
+            if raw.get("has_children"):
+                created += carry_tree(token, read_children_raw(token, raw["id"]), new_id, None, False, unsupported)
             continue
         if args.dry_run:
             created += carry_tree(token, [raw], yesterday["parent_id"], after, True, unsupported)
@@ -682,14 +778,19 @@ def link_segments(links):
     return segs
 
 
-def todo_block_rich(text, link=None, children=None, checked=False, links=None):
-    """to_do 블록. 링크(Jira 키, 메일·PR URL 등)는 글 끝에 라벨 링크로 붙이고, children은 하위 to_do로 넣는다."""
+def todo_block_rich(text, link=None, children=None, checked=False, links=None, toggle=False):
+    """to_do 블록. 링크(Jira 키, 메일·PR URL 등)는 글 끝에 라벨 링크로 붙이고, children은 하위 to_do로 넣는다.
+    toggle=True면 프로젝트 묶음용 토글 블록으로 만든다(체크할 행동이 아니라 주제를 담는 그릇이라 체크박스가 없다)."""
     ls = entry_links({"link": link, "links": links})
     rich = [{"type": "text", "text": {"content": text}}] + link_segments(ls)
-    block = {"object": "block", "type": "to_do", "to_do": {"rich_text": rich, "checked": bool(checked)}}
+    kind = "toggle" if toggle else "to_do"
+    block = {"object": "block", "type": kind, kind: {"rich_text": rich}}
+    if not toggle:
+        block[kind]["checked"] = bool(checked)
     if children:  # 하위의 하위까지 재귀로 만든다(프로젝트 > 주제 > 하위 할 일)
-        block["to_do"]["children"] = [todo_block_rich(c["text"], c.get("link"), c.get("children"), links=c.get("links"))
-                                      for c in children if c.get("text", "").strip()]
+        block[kind]["children"] = [todo_block_rich(c["text"], c.get("link"), c.get("children"), links=c.get("links"),
+                                                   toggle=bool(str(c.get("key") or "").strip()))
+                                   for c in children if c.get("text", "").strip()]
     return block
 
 
@@ -732,6 +833,8 @@ def cmd_append_todos(args):
     - --items: 글자만 있는 최상위 to_do (daily:start 아침 코치용, 기존 형식)
     - --tree: [{"text", "link"?, "children": [{"text"}]}] 하위 to_do와 Jira 링크를 포함한 항목
     - --parent-block: 주면 그 to_do의 하위 끝에, 없으면 Todos 칸 끝에 넣는다
+    - --group 주요|단순|이슈: Today 칸의 그 분류 토글 제목 안 끝에 넣는다. 중복 비교도 그 분류 안에서만 한다.
+      토글이 없는 예전 페이지면 Todos 칸 끝에 넣고 group_missing: true를 돌려준다. --parent-block이 있으면 무시한다
     - property: 기존 값을 읽어 끝에 "  • <상위 글>"을 덧붙인다(덮어쓰지 않음). --no-prop으로 끈다
     Todos 칸에 이미 있는 글(하위 항목 포함)과 같으면 건너뛰어 다시 실행해도 중복되지 않는다.
     """
@@ -776,7 +879,9 @@ def cmd_append_todos(args):
         return t[:-len(labels)] if labels and t.endswith(labels) else t
 
     def node_matches(n, e):
-        if n["type"] != "to_do" or not n["text"].strip():
+        # 프로젝트(key 항목)는 토글로 만든다. 예전 페이지의 프로젝트 to_do도 같은 항목으로 본다
+        allowed = ("to_do", "toggle") if key_of(e) else ("to_do",)
+        if n["type"] not in allowed or not n["text"].strip():
             return False
         if key_of(e):
             return node_has_key(n, key_of(e))
@@ -807,11 +912,16 @@ def cmd_append_todos(args):
                 return hit
         return None
 
+    group_id = todos.get("groups", {}).get(args.group) if args.group and not args.parent_block else None
+    group_missing = bool(args.group and not args.parent_block and not group_id)
+
     def siblings_of(nodes):
-        if not args.parent_block:
-            return nodes
-        parent = find_node(nodes, args.parent_block)
-        return parent.get("children", []) if parent else []
+        if args.parent_block:
+            parent = find_node(nodes, args.parent_block)
+            return parent.get("children", []) if parent else []
+        if group_id:  # 같은 프로젝트가 분류마다 따로 있을 수 있어 그 분류 안에서만 맞춘다
+            return [n for n in nodes if n.get("group") == args.group]
+        return nodes
 
     existing = siblings_of(todos["nodes"])
     seen_ids, new_entries, skipped = set(), [], []
@@ -825,17 +935,21 @@ def cmd_append_todos(args):
         print(json.dumps({"success": False, "error": limit_error}, ensure_ascii=False))
         sys.exit(1)
 
-    blocks = [todo_block_rich(e["text"], e.get("link"), e.get("children"), args.checked, e.get("links"))
+    blocks = [todo_block_rich(e["text"], e.get("link"), e.get("children"), args.checked, e.get("links"),
+                              toggle=bool(key_of(e)))
               for e in new_entries]
     if args.parent_block:  # 어느 깊이의 할 일이든 부모로 받는다(프로젝트 아래 주제, 주제 아래 하위 할 일)
         parent = find_node(todos["nodes"], args.parent_block)
-        if not parent or parent["type"] != "to_do":
+        if not parent or parent["type"] not in ("to_do", "toggle"):
             print(json.dumps({"success": False,
                               "error": f"--parent-block {args.parent_block}가 Todos 칸의 할 일이 아닙니다"},
                              ensure_ascii=False))
             sys.exit(1)
         target, body = args.parent_block, {"children": blocks}
         insert_after = "(상위 항목의 하위 끝)"
+    elif group_id:  # 토글 제목의 자식 끝에 붙인다
+        target, body = group_id, {"children": blocks}
+        insert_after = f"(분류 토글 '{TODO_GROUPS[args.group]}'의 하위 끝)"
     else:
         insert_after = todos["last_block_id"]
         target, body = todos["parent_id"], {"children": blocks, "after": insert_after}
@@ -843,7 +957,7 @@ def cmd_append_todos(args):
     # 요청 하나의 상한: 블록 1,000개, 본문 500KB(Notion request limits). 실제로 보낼 body를
     # notion_request와 같은 방식(json.dumps 기본값, ASCII 이스케이프)으로 직렬화해 잰다
     def count_blocks(bs):
-        return sum(1 + count_blocks(b["to_do"].get("children", [])) for b in bs)
+        return sum(1 + count_blocks(b[b["type"]].get("children", [])) for b in bs)
 
     total_blocks = count_blocks(blocks)
     payload_bytes = len(json.dumps(body).encode())
@@ -860,19 +974,48 @@ def cmd_append_todos(args):
         before = read_todos_prop_rich(token, args.page_id)
         prop_before = "".join(s["text"]["content"] for s in before)
         prop_segs = trim_trailing_bullet([dict(s, text=dict(s["text"])) for s in before])
-        for e in new_entries:
+        # 기존 줄을 (링크 라벨을 뺀 글, 링크 주소)로 읽는다. 같은 글이고 키가 있으면 키 링크까지 같아야 같은 줄이다.
+        # 같은 프로젝트를 다른 분류 토글에 넣으면 본문에는 둘이지만 property 줄은 하나만 둔다
+        lines, cur = [], None
+        for seg in before:
+            href = (seg["text"].get("link") or {}).get("url")
+            parts = seg["text"]["content"].split("\n")
+            for i, part in enumerate(parts):
+                if i > 0 or cur is None:
+                    cur = {"base": "", "urls": []}
+                    lines.append(cur)
+                if href:
+                    cur["urls"].append(href)
+                else:
+                    cur["base"] += part
+        have = [(norm(l["base"].split("•", 1)[-1]), l["urls"]) for l in lines if "•" in l["base"]]
+
+        def in_prop(e):
+            k = key_of(e)
+            return any(base == norm(e["text"]) and (not k or node_has_key({"links": urls}, k))
+                       for base, urls in have)
+
+        # 이번에 새로 넣은 항목만이 아니라 넣으려던 맨 위 항목 전부를 본다. 본문 쓰기 뒤 property 쓰기가
+        # 실패한 채 다시 실행하면 항목이 모두 skipped라 property 줄이 영영 빠지기 때문이다
+        prop_entries = [] if args.parent_block else entries
+        for e in prop_entries:
+            if in_prop(e):
+                continue
+            have.append((norm(e["text"]), [l["url"] for l in entry_links(e)]))
             lead = "\n" if prop_segs else ""
             prop_segs.append({"type": "text", "text": {"content": f"{lead}  • {e['text']}"}})
             prop_segs.extend(link_segments(entry_links(e)))
-        prop_after = "".join(s["text"]["content"] for s in prop_segs) if new_entries else prop_before
+        prop_after = "".join(s["text"]["content"] for s in prop_segs)
+        if prop_after.strip() == prop_before.strip():
+            prop_after = prop_before
         for s in prop_segs:  # rich_text 조각 하나는 2000자 상한
             s["text"]["content"] = s["text"]["content"][:2000]
 
     if new_entries and not args.dry_run:
         notion_request(token, "PATCH", f"/blocks/{target}/children", body)
-        if not args.no_prop and prop_after != prop_before:
-            notion_request(token, "PATCH", f"/pages/{args.page_id}", {"properties": {
-                TODOS_PROP: {"rich_text": prop_segs[:100]}}})
+    if not args.dry_run and not args.no_prop and prop_after != prop_before:
+        notion_request(token, "PATCH", f"/pages/{args.page_id}", {"properties": {
+            TODOS_PROP: {"rich_text": prop_segs[:100]}}})
 
     # 항목마다 블록 id를 돌려준다(하루 시작 보드의 상태 반영 버튼이 이 id의 checked만 바꾼다).
     # 쓰기 뒤 Todos를 다시 읽어 글로 맞춘다. dry-run에서 새 항목은 아직 블록이 없어 id가 null이다
@@ -900,6 +1043,7 @@ def cmd_append_todos(args):
 
     print(json.dumps({"success": True, "dry_run": args.dry_run,
                       "insert_after_block": insert_after, "parent_block": args.parent_block,
+                      "group": args.group, "group_missing": group_missing,
                       "appended": [e["text"] for e in new_entries], "skipped": [e["text"] for e in skipped],
                       "blocks": blocks,
                       "prop_before": prop_before, "prop_after": prop_after}, ensure_ascii=False, indent=2))
@@ -914,18 +1058,23 @@ def cmd_list_todo_parents(args):
         print(json.dumps({"success": False, "error": "본문에 할 일 칸(제목 Today 또는 Todo's)이 없습니다"}, ensure_ascii=False))
         sys.exit(1)
     parents = [{"id": n["id"], "text": n["text"].strip(), "checked": bool(n["checked"]),
-                "children": len(n["children"])}
-               for n in todos["nodes"] if n["type"] == "to_do" and n["text"].strip()]
+                "children": len(n["children"]), "type": n["type"], "group": n.get("group")}
+               for n in todos["nodes"] if n["type"] in ("to_do", "toggle") and n["text"].strip()]
     print(json.dumps({"success": True, "parents": parents}, ensure_ascii=False, indent=2))
 
 
-def todo_nodes_with_ids(nodes, depth=0):
-    """Todos 칸의 to_do를 모든 깊이에서 (id, text, checked, depth)로 편다."""
+def todo_nodes_with_ids(nodes, depth=0, parent_id=None):
+    """Todos 칸의 to_do를 모든 깊이에서 (id, text, checked, depth, links, parent_id, group)로 편다.
+
+    프로젝트 토글은 체크 대상이 아니라 빠지지만, 그 아래 주제의 parent_id는 토글 id다.
+    하위 판정은 depth 순서가 아니라 parent_id로 한다(토글이 빠진 자리에서 앞 주제의 하위로 잘못 잡히지 않게).
+    """
     out = []
     for n in nodes:
         if n["type"] == "to_do" and n["text"].strip():
-            out.append({"id": n["id"], "text": n["text"].strip(), "checked": bool(n["checked"]), "depth": depth})
-        out.extend(todo_nodes_with_ids(n.get("children", []), depth + 1))
+            out.append({"id": n["id"], "text": n["text"].strip(), "checked": bool(n["checked"]), "depth": depth,
+                        "links": n.get("links", []), "parent_id": parent_id, "group": n.get("group")})
+        out.extend(todo_nodes_with_ids(n.get("children", []), depth + 1, n["id"]))
     return out
 
 
@@ -990,7 +1139,15 @@ def cmd_add_links(args):
     """
     token = get_token()
     plan = json.loads(args.map)
-    by_id = {t["id"].replace("-", ""): t for t in todo_nodes_with_ids(load_todos_section(token, args.page_id)["nodes"])}
+    nodes = load_todos_section(token, args.page_id)["nodes"]
+    by_id = {t["id"].replace("-", ""): t for t in todo_nodes_with_ids(nodes)}
+
+    def add_projects(ns):  # 프로젝트 토글은 체크 대상이 아니라 list-todos에 없지만 링크는 붙일 수 있다
+        for n in ns:
+            if n["type"] == "toggle" and n["text"].strip():
+                by_id[n["id"].replace("-", "")] = {"id": n["id"], "text": n["text"].strip()}
+            add_projects(n.get("children", []))
+    add_projects(nodes)
     unknown = [p.get("block_id") for p in plan if str(p.get("block_id", "")).replace("-", "") not in by_id]
     if unknown:
         print(json.dumps({"success": False, "error": "Todos 칸의 할 일이 아닌 id가 있어 아무것도 쓰지 않았습니다",
@@ -1000,11 +1157,12 @@ def cmd_add_links(args):
     for p in plan:
         bid = p["block_id"]
         block = notion_request(token, "GET", f"/blocks/{bid}")
-        rich = block.get("to_do", {}).get("rich_text", [])
+        kind = block["type"]
+        rich = block.get(kind, {}).get("rich_text", [])
         have = {r.get("href") for r in rich if r.get("href")}
         new = [l for l in entry_links({"links": p.get("links")}) if l["url"] not in have]
         if new and not args.dry_run:
-            body = {"to_do": {"rich_text": [writable_rich(r) for r in rich] + link_segments(new)}}
+            body = {kind: {"rich_text": [writable_rich(r) for r in rich] + link_segments(new)}}
             notion_request(token, "PATCH", f"/blocks/{bid}", body)
         results.append({"block_id": bid, "text": by_id[bid.replace("-", "")]["text"],
                         "added": [f"{l['label']} <{l['url']}>" for l in new],
@@ -1020,10 +1178,26 @@ def cmd_sync_prop(args):
     """
     token = get_token()
     todos = load_todos_section(token, args.page_id)
-    top = [n for n in todos["nodes"] if n["type"] == "to_do" and n["text"].strip()]
+    # 같은 프로젝트가 여러 분류 토글에 있으면 한 줄로 합치고, 모두 체크됐을 때만 끝난 것으로 본다
+    top, by_text = [], {}
+    for n in todos["nodes"]:
+        if n["type"] not in ("to_do", "toggle") or not n["text"].strip():
+            continue
+        k = norm(n["text"])
+        if n["type"] == "toggle":  # 프로젝트 토글은 체크박스가 없어 하위 할 일이 모두 체크됐을 때 끝난 것으로 본다
+            subs = todo_nodes_with_ids(n.get("children", []))
+            done = bool(subs) and all(t["checked"] for t in subs)
+        else:
+            done = bool(n["checked"])
+        if k in by_text:
+            by_text[k]["checked"] = by_text[k]["checked"] and done
+            continue
+        by_text[k] = dict(n, checked=done)
+        top.append(by_text[k])
     segs, struck = [], []
     for i, n in enumerate(top):
-        rich = notion_request(token, "GET", f"/blocks/{n['id']}").get("to_do", {}).get("rich_text", [])
+        raw = notion_request(token, "GET", f"/blocks/{n['id']}")
+        rich = raw.get(raw["type"], {}).get("rich_text", [])
         strike = bool(args.strike_done and n["checked"])
         segs.append({"type": "text", "text": {"content": ("\n" if i else "") + "  • "}})
         for r in rich:
@@ -1081,6 +1255,8 @@ def main():
     todos_parser.add_argument("--tree", help='JSON 배열: [{"text": "...", "link": "PLE-123", "children": [{"text": "..."}]}]')
     todos_parser.add_argument("--parent-block", help="이 최상위 to_do의 하위 끝에 넣는다 (list-todo-parents의 id)")
     todos_parser.add_argument("--no-prop", action="store_true", help="Todo's property는 건드리지 않는다")
+    todos_parser.add_argument("--group", choices=sorted(TODO_GROUPS),
+                              help="Today 칸의 분류 토글(주요·단순·이슈) 안에 넣는다")
     todos_parser.add_argument("--checked", action="store_true",
                               help="체크된 상태로 넣는다 (보드에서 완료한 일이 일지에 없을 때)")
     todos_parser.add_argument("--dry-run", action="store_true",
