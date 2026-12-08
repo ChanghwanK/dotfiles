@@ -39,9 +39,9 @@ allowed-tools:
 4. **오늘 일정**
    - `mcp__claude_ai_Google_Calendar__list_events`로 `calendarId="primary"`, 오늘 00:00~23:59(`Asia/Seoul`)를 조회한다
    - 제목이 "Busy", "Todo List Up", "daily sync up(오후)"인 일정은 뺀다
-5. **Jira PLE 프로젝트** (주제를 묶을 상위 항목)
+5. **Jira PLE·PLEYOYO 프로젝트** (주제를 묶을 상위 항목)
    - `mcp__claude_ai_Atlassian_MCP__searchJiraIssuesUsingJql`, `cloudId="bde901ec-3020-4c95-b17b-a30a9a176fb9"`
-   - `jql = "project = PLE AND statusCategory != Done AND (issuetype = Epic OR assignee = currentUser()) ORDER BY updated DESC"`
+   - `jql = "project in (PLE, PLEYOYO) AND statusCategory != Done AND (issuetype = Epic OR assignee = currentUser()) ORDER BY updated DESC"`
    - `fields = ["summary", "status", "issuetype", "parent", "assignee"]`, `maxResults = 100`
    - 응답에 `nextPageToken`이 있거나 `isLast`가 false면 그 토큰으로 이어서 읽는다(최대 5페이지). 5페이지를 넘으면 읽은 범위까지만 쓰고 `projects_partial: true`, `errors`에 "Jira 프로젝트 조회 5페이지 상한"
    - 도구가 없거나 실패하면 `errors`에 남기고 `projects`는 Task DB 항목만 쓴다(`projects_partial: true`)

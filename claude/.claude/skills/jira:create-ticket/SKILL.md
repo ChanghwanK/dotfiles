@@ -1,7 +1,7 @@
 ---
 name: jira:create-ticket
 description: |
-  요청(Slack 스레드, 대화, 붙여 넣은 글)을 읽고 현재 설정과 측정으로 근거를 확인한 뒤 Background·문제 정의·원인·Goal·Key Result 초안을 만들어, 사용자 확인 후 Jira(PLE) 백로그 티켓으로 등록하는 스킬. 사용 시점: (1) 다른 팀의 요청·문의를 백로그로 옮길 때, (2) 대화로 정리한 개선 과제를 Jira 티켓으로 남길 때, (3) 요청자의 제안을 측정으로 검증해 목표를 다시 잡을 때. 트리거 키워드: "jira 등록", "백로그에 등록", "jira 티켓 만들어", "티켓으로 만들어", "jira:create-ticket", "/jira:create-ticket".
+  요청(Slack 스레드, 대화, 붙여 넣은 글)을 읽고 현재 설정과 측정으로 근거를 확인한 뒤 Background·문제 정의·원인·Goal·Key Result 초안을 만들어, 사용자 확인 후 Jira 백로그 티켓으로 등록하는 스킬(YOYO 작업은 PLEYOYO, 그 외는 PLE). 사용 시점: (1) 다른 팀의 요청·문의를 백로그로 옮길 때, (2) 대화로 정리한 개선 과제를 Jira 티켓으로 남길 때, (3) 요청자의 제안을 측정으로 검증해 목표를 다시 잡을 때. 트리거 키워드: "jira 등록", "백로그에 등록", "jira 티켓 만들어", "티켓으로 만들어", "jira:create-ticket", "/jira:create-ticket".
 allowed-tools:
   - Read
   - Grep
@@ -66,7 +66,7 @@ allowed-tools:
 ```
 searchJiraIssuesUsingJql(
   cloudId="bde901ec-3020-4c95-b17b-a30a9a176fb9",
-  jql='project in (PLE, PTR) AND text ~ "<핵심 키워드>" ORDER BY created DESC')
+  jql='project in (PLE, PLEYOYO, PTR) AND text ~ "<핵심 키워드>" ORDER BY created DESC')
 ```
 
 같은 주제의 티켓이 있으면 새로 만들지 않고 사용자에게 알린다(기존 티켓 갱신은 정본의 "기존 티켓을 다시 쓸 때"를 따른다).
@@ -75,14 +75,14 @@ searchJiraIssuesUsingJql(
 
 정본 템플릿의 섹션 순서로 초안을 채팅에 보인다. 근거 수치가 두 축 이상이면 표로 둔다.
 
-초안을 보인 뒤 AskUserQuestion으로 묻는다: "이대로 등록 / 수정 후 등록". 수정 요청이 오면 반영한 초안을 다시 보이고 같은 질문을 반복한다. 사용자가 프로젝트(PLE·PTR), 담당자를 따로 말하지 않았으면 정본의 필드 관례를 쓴다.
+초안을 보인 뒤 AskUserQuestion으로 묻는다: "이대로 등록 / 수정 후 등록". 수정 요청이 오면 반영한 초안을 다시 보이고 같은 질문을 반복한다. 사용자가 Space, 담당자를 따로 말하지 않았으면 Space는 정본의 "Space 고르기"로, 나머지는 필드 관례로 정한다. 초안 맨 위에 대상 Space key를 적는다.
 
 ### Step 6: 등록
 
 ```
 createJiraIssue(
   cloudId="bde901ec-3020-4c95-b17b-a30a9a176fb9",
-  projectKey="PLE", issueType="Task",
+  projectKey=<Step 5에서 정한 key: "PLEYOYO" 또는 "PLE">, issueType="Task",
   summary=..., description=<승인된 초안 markdown>,
   priority=..., labels=[...])
 ```
@@ -101,7 +101,7 @@ createJiraIssue(
 ## 결과 보고 형식
 
 ```
-[PLE-NN](https://riiid-pioneer.atlassian.net/browse/PLE-NN)로 등록했습니다.
+[<KEY>-NN](https://riiid-pioneer.atlassian.net/browse/<KEY>-NN)로 등록했습니다.
 
 - 문제 정의: <한 줄, 핵심 측정값>
 - Goal: <한 줄>

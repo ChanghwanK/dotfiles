@@ -1,7 +1,7 @@
 ---
 name: weekly:plan
 description: |
-  주간 Plan 노트 스킬. Notion API로 Weekly DB(#주간 Plan 페이지)에 이번 주 노트(N주차 MM.DD ~ MM.DD)를 만들고, 지난주 Claude 세션 로그와 PR을 작업 스레드로 묶어 마무리 여부를 판정한 뒤, Task DB의 진행 중·마감·이월 Task와 합쳐 주간 목표 후보와 리마인드를 뽑는다. 목표와 할 일을 Jira PLE 티켓과 대조해 새 티켓을 제안한다. 결과는 HTML 리뷰 페이지(Artifact)로 먼저 게시하고, 사용자가 승인한 뒤에만 노트에 쓰고 Jira 티켓을 만든다.
+  주간 Plan 노트 스킬. Notion API로 Weekly DB(#주간 Plan 페이지)에 이번 주 노트(N주차 MM.DD ~ MM.DD)를 만들고, 지난주 Claude 세션 로그와 PR을 작업 스레드로 묶어 마무리 여부를 판정한 뒤, Task DB의 진행 중·마감·이월 Task와 합쳐 주간 목표 후보와 리마인드를 뽑는다. 목표와 할 일을 Jira 티켓(PLE·PLEYOYO)과 대조해 새 티켓을 제안한다. 결과는 HTML 리뷰 페이지(Artifact)로 먼저 게시하고, 사용자가 승인한 뒤에만 노트에 쓰고 Jira 티켓을 만든다.
   사용 시점: (1) 월요일 주간 목표 설정, (2) 위클리 노트 생성, (3) 이번 주 목표 후보 정리, (4) 지난주 하던 작업 이어 가기.
   트리거 키워드: "위클리 노트", "위클리 Plan", "주간 Plan", "weekly plan", "이번 주 목표", "/weekly:plan".
 model: sonnet
@@ -88,7 +88,7 @@ python3 /Users/changhwan/.claude/skills/weekly:plan/scripts/weekly-plan.py candi
 TZ=Asia/Seoul date -v-mon -v-7d '+%Y-%m-%d'   # week_start (오늘이 월요일이면 -v-mon은 오늘)
 ```
 
-Step 5의 PLE 티켓 조회(1번)는 이 서브에이전트와 독립이므로 서브에이전트를 띄운 같은 메시지에서 함께 실행한다.
+Step 5의 Jira 티켓 조회(1번)는 이 서브에이전트와 독립이므로 서브에이전트를 띄운 같은 메시지에서 함께 실행한다.
 
 `agents/agent-last-week-work.md`를 Read로 읽어 `{week_start}`, `{week_end}`, `{week_dates}`, `{catchup_dates}`, `{task_candidates}`(Step 2 JSON 전체)를 치환한 뒤 `Agent`(`subagent_type: general-purpose`, `model: sonnet`)로 실행한다. 7일치 세션 로그는 양이 많아 메인 컨텍스트에서 읽지 않는다.
 
@@ -126,16 +126,17 @@ Step 5의 PLE 티켓 조회(1번)는 이 서브에이전트와 독립이므로 �
 
 ### Step 5: Jira 티켓 대조와 제안 (읽기만 한다)
 
-팀은 Jira PLE Space(보드 1562, 담당자별 그룹)로 일한다. 목표와 리마인드 "해야할 것"을 PLE 티켓과 대조한다. 이 단계에서는 티켓을 만들지 않는다.
+팀은 Jira PLE Space(보드 1562, 담당자별 그룹)로 일하고, YOYO 작업은 PLEYOYO Space(PLE-YOYO, 보드 1595)에 있다. 목표와 리마인드 "해야할 것"을 두 Space의 티켓과 대조한다. 이 단계에서는 티켓을 만들지 않는다.
 
-1. PLE 티켓을 조회한다 (cloudId `bde901ec-3020-4c95-b17b-a30a9a176fb9`)
-   - `searchJiraIssuesUsingJql`: `project = PLE AND (statusCategory != Done OR updated >= -14d) ORDER BY created DESC`, fields `summary, status, issuetype, assignee, priority, labels, parent, duedate`
+1. PLE·PLEYOYO 티켓을 조회한다 (cloudId `bde901ec-3020-4c95-b17b-a30a9a176fb9`)
+   - `searchJiraIssuesUsingJql`: `project in (PLE, PLEYOYO) AND (statusCategory != Done OR updated >= -14d) ORDER BY created DESC`, fields `summary, status, issuetype, assignee, priority, labels, parent, duedate`
    - 본인 accountId는 `atlassianUserInfo`로 얻는다. 하드코딩하지 않는다
 2. 항목마다 대조한다. 대상(컴포넌트, circle, 기능)이 같은 티켓만 잇는다
    - **이미 있는 티켓**(`jira.linked`): 같은 작업의 티켓. 담당자 없음, 다른 팀원이 진행 중(중복 작업 위험), 티켓은 DONE인데 스레드상 남은 일이 있음 같은 어긋남은 `note`에 쓴다. "볼 것"의 중단 스레드도 다른 사람 티켓과 겹치면 넣는다
    - **새 티켓 제안**(`jira.proposals`): 목표와 "해야할 것" 중 맞는 티켓이 없는 것. 같은 주제의 Epic이 있으면 `parent`로 건다. 기존 티켓이 범위가 다르면(예: "검토" 티켓과 이번 주 "적용") 새 티켓으로 나누고 `linked`에 그 이유를 쓴다
    - "볼 것"(판단 항목)에는 티켓을 제안하지 않는다
 3. 제안의 유형·필드는 `~/.claude/docs/jira-ticket-template.md`(정본)를 Read해 따른다. Epic은 제안하지 않는다
+   - 제안마다 `project`(`PLE` 또는 `PLEYOYO`)를 정본의 "Space 고르기"로 정한다
    - `done_when`에는 템플릿의 Key Result 문장을 쓴다. 행동("PR을 연다")이면 결과 문장으로 바꾼다
    - `id`는 `J1`부터 붙인다. 사용자가 번호로 고른다
 
@@ -178,7 +179,7 @@ python3 /Users/changhwan/.claude/skills/weekly:plan/scripts/weekly-plan.py apply
 ### Step 8: Jira 티켓 생성 (사용자가 "Jira 등록해"라고 승인한 것만)
 
 - 사용자가 고른 제안(`J1, J3` 또는 전부)만 `createJiraIssue`로 만든다. 고르지 않은 것은 만들지 않는다
-  - `projectKey: "PLE"`, `issueType`, `summary`, `priority`, `labels`, `parent`(있을 때), `assignee`: 본인 accountId
+  - `projectKey`: 제안의 `project`, `issueType`, `summary`, `priority`, `labels`, `parent`(있을 때), `assignee`: 본인 accountId
   - `description`(markdown): `~/.claude/docs/jira-ticket-template.md`의 유형별 템플릿(Background, Goal, Key Result (완료 기준), Todo, 범위 밖, 링크)으로 쓴다. 내용은 스레드의 done·remaining, 제안의 `done_when`, PR·Notion Task·노트 링크에서 채운다
 - 만들기 전에 같은 요약의 티켓이 생겼는지 `summary ~ "<핵심어>"` JQL로 한 번 더 확인한다(중복 생성 방지). 있으면 만들지 않고 `linked`로 옮긴다
 - 실패하면 응답의 `repairHint`대로 한 번만 고쳐 다시 시도한다. 그래도 실패하면 그 제안만 건너뛰고 이유를 알린다

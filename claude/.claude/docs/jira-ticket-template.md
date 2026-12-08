@@ -1,7 +1,17 @@
 # Jira 티켓 템플릿
 
-Claude가 Jira 티켓을 만들거나 설명을 다시 쓸 때 따르는 정본이다(2026-11-23 사용자 결정). 기본 대상은 PLE Space(riiid-pioneer.atlassian.net)다.
+Claude가 Jira 티켓을 만들거나 설명을 다시 쓸 때 따르는 정본이다(2026-11-23 사용자 결정). 사이트는 riiid-pioneer.atlassian.net이고, 대상 Space는 아래 "Space 고르기"로 정한다.
 Goal·Key Result·Todo의 구분과 문체는 `task:keyresult`가 정본이고, 이 문서는 그 구분을 Jira 유형에 맞춰 배치하는 방법만 정한다.
+
+## Space 고르기
+
+| Space (key) | 언제 |
+|-------------|------|
+| PLE-YOYO (`PLEYOYO`) | YOYO(내부 개발자 플랫폼, yoyo-web·yoyo 백엔드) 기능·리팩터링·버그 작업 |
+| Platform Engineering (`PLE`) | 그 외 전부. YOYO가 걸려 있어도 인프라 작업(배포·카나리·클러스터 설정)이면 PLE |
+
+- 사용자가 Space를 말하면 그대로 따른다. 판단이 갈리면 초안을 보일 때 고른 Space와 이유를 한 줄로 함께 보인다
+- YOYO 티켓은 2026-12-08에 PLE에서 PLEYOYO로 옮겼다. 중복 확인과 대조는 두 Space를 함께 조회한다
 
 ## 유형 고르기
 
@@ -72,7 +82,7 @@ Epic에는 Todo를 두지 않는다. 하위 Task 티켓이 Todo 역할을 한다
 - 문제 정의 문장이 설정·구조를 묘사하면("하나로 고정돼 있다", "대칭으로 나뉜다") 원인이 섞인 것이다. 원인으로 옮기고, 문제 정의에는 그 결과로 생기는 영향(예: "요청 대비 사용률 CPU 28%로 자원이 낭비되고 그만큼 노드 비용이 나간다")을 쓴다
 - Goal이 요청자가 제안한 수단(예: "메모리를 줄인다")이면 그 수단이 노리는 상태(예: "job이 쓰는 만큼만 자원을 점유한다")로 바꾼다. 제안은 원인·설계 검토에서 다룬다
 
-## 필드 관례 (PLE)
+## 필드 관례 (PLE·PLEYOYO 공통)
 
 - `summary`: 대상과 결과가 보이는 한 줄. 날짜·환경은 필요할 때만 괄호로
 - `priority`: P1 목표와 보안은 `High`, 그 외 `Medium`

@@ -200,7 +200,7 @@ function render(D) {
   const J = D.jira;
   if (J && ((J.linked || []).length || (J.proposals || []).length)) {
     const s = section("Jira 티켓", null,
-      "목표와 '해야할 것'을 " + (J.project || "PLE") + " 티켓과 대조했습니다. 새 티켓은 승인하신 것만 만들고, 기존 티켓의 상태와 담당자는 바꾸지 않습니다.");
+      "목표와 '해야할 것'을 " + (J.project || "PLE·PLEYOYO") + " 티켓과 대조했습니다. 새 티켓은 승인하신 것만 만들고, 기존 티켓의 상태와 담당자는 바꾸지 않습니다.");
     if (J.board_url) { const p = el("p", "note"); p.append(link(J.project + " 보드 열기", J.board_url)); s.append(p); }
     if ((J.linked || []).length) {
       s.append(el("h3", null, "이미 있는 티켓 (" + J.linked.length + ")"));
@@ -220,7 +220,7 @@ function render(D) {
         cell(p.created_key ? link(p.created_key + " " + p.summary, p.created_url) : el("span", "t", p.summary),
              txt("연결 항목: " + p.item, "sub")),
         cell(chip(p.created_key ? "생성됨" : "제안", p.created_key ? "green" : "amber"),
-             txt(" " + p.issue_type + (p.priority ? " · " + p.priority : ""), "mono"),
+             txt(" " + (p.project ? p.project + " · " : "") + p.issue_type + (p.priority ? " · " + p.priority : ""), "mono"),
              txt(p.parent ? "상위 " + p.parent + (p.parent_summary ? " " + p.parent_summary : "") : "상위 Epic 없음", "sub")),
         cell(txt((p.labels || []).join(", "), "mono")),
         cell(txt(p.done_when || "")),
