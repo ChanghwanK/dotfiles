@@ -21,6 +21,7 @@
 | 이력서 bullet | `docs/resume-format-convention.md` | Read (task:review, resume:bullet) |
 | 경력기술서·성과평가 PAR | `docs/par-format-convention.md` | Read |
 | 면접 준비·학습 세션·브리핑 같은 개인 업무 방식 | `docs/personal-workflow.md` | Read |
+| 큰 출력(이미지·스크린샷, grafana·victoriametrics 조회)의 서브에이전트 위임 안내 | `scripts/nudge-delegate.py` (안내 문구·기준 횟수) | 훅 (PreToolUse, 메인 세션에서 같은 종류 3번째 호출부터 안내, 차단 없음) |
 | 팀 운영 표준(GitOps 가드레일, 팀 원칙, wiki 규칙) | kubernetes 레포 `CLAUDE.md`, `devops-wiki/` | 프로젝트 로딩 (팀 소유, 개인 문서가 바꾸지 않음) |
 | 사실·결정 이력·사례(누가 무엇을 언제 정했나, 장애 기록) | 프로젝트 auto memory | 상시 (MEMORY.md는 목차만) |
 

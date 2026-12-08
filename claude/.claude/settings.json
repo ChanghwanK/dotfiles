@@ -118,6 +118,16 @@
         ]
       },
       {
+        "matcher": "Read|mcp__grafana__.*|mcp__victoriametrics.*|mcp__playwright__browser_take_screenshot|mcp__claude-in-chrome__computer",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/scripts/nudge-delegate.py",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "*",
         "hooks": [
           {
