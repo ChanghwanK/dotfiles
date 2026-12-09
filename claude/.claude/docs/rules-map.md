@@ -10,6 +10,7 @@
 | 문제와 가설, 원인 가설 단계, 근본 원인 사슬(5 Whys), 검증 목록(항목·칸·합의·날짜 자격), 판정과 갱신 | `docs/hypothesis-first.md` | Read (CLAUDE.md 라우팅 표) |
 | 검증 시나리오·테스트 케이스·DoD 판정 기준 문장 | `docs/verification-scenario.md` | Read |
 | 작업 계획·작업 결과 검토용 HTML 문서(형식 요구사항, 참고 금지 자료) | `docs/review-html.md` | Read (CLAUDE.md 라우팅 표) |
+| 서브 에이전트·Codex 독립 리뷰 요청(사용 맥락은 주고 작성자 관점은 빼는 1차 리뷰, 2차 요구 대조, brief 형식, 결과 합치기) | `skills/review:blind/SKILL.md` | Skill (CLAUDE.md 라우팅 표, 사용자 호출). 자체 리뷰 절차가 있는 스킬(`tasks:tech-spec`)은 그 스킬이 우선 |
 | Task·업무 노트·Tech Spec의 Goals·Key Result 작성과 세 칸(Goals·KR·Todo) 구분 | `skills/task:keyresult/SKILL.md` | Skill (capture·eng-note·tech-spec·grill-me가 포인터로 호출) |
 | 실행 계획(Todo)과 큰 작업의 분해(단계 > Task > 하위 항목), 판단 조건 3가지, Task 완료 조건(As-is → To-be)·연결된 결정·판정 근거, 선행관계와 순서 | `skills/task:split/SKILL.md` | Skill (사용자 호출, eng-note `plan`·task:keyresult Todo 칸이 포인터로 호출) |
 | 플랜 섹션 순서·이름, 플랜 TODO 운영(`plan-todo.py`) | `docs/plan-format.md` | 훅 (PostToolUse `EnterPlanMode`). 사용자가 Shift+Tab으로 플랜 모드를 켜면 도구 호출이 없어 훅이 돌지 않는다 |

@@ -79,6 +79,7 @@
 | 플랜·PR·Task·RCA의 문제와 가설, 5whys·근본 원인을 쓸 때 | `docs/hypothesis-first.md` |
 | 검증 시나리오·테스트 케이스·DoD 기준을 쓸 때 | `docs/verification-scenario.md` |
 | 작업 계획·작업 결과(검증, 실제 작업)를 검토용 HTML로 만들어 달라고 요청받았을 때 | `docs/review-html.md` |
+| 서브 에이전트·Codex에게 산출물의 독립 리뷰를 맡길 때 | `review:blind` 스킬 |
 | 코드를 작성·수정·리팩터링하거나 테스트를 쓸 때 | `docs/code-quality-convention.md` |
 | Notion 문서·Task, Claude Docs 문서를 쓸 때 | `docs/notion-writing-style.md` |
 | Jira 티켓을 만들거나 설명을 다시 쓸 때 | `docs/jira-ticket-template.md` |
