@@ -37,7 +37,7 @@ def main() -> int:
     p.add_argument("--timeout", type=int, default=1500, help="codex 호출 제한(초)")
     p.add_argument("--model", default="gpt-6.1-sol", help="codex 모델(빈 값이면 ~/.codex/config.toml의 model)")
     p.add_argument("--xcheck", action="store_true", help="리뷰 대신 Claude 리뷰어 지적의 타당성을 교차 검증한다")
-    p.add_argument("--spec-type", default="미지정", help="인프라 / 트러블슈팅 / 기능 개발")
+    p.add_argument("--spec-type", default="미지정", help="인프라 / 트러블슈팅 / 기능 개발 / 대응")
     p.add_argument("--ts-stage", default="해당 없음", help="트러블슈팅 단계: 조사 중 / 해결 설계 중 / 적용 완료")
     p.add_argument("--scope", default="전체", help="리뷰 범위: 전체 또는 H2·H3 이름(쉼표로 구분)")
     a = p.parse_args()
