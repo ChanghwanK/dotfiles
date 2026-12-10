@@ -20,7 +20,7 @@
 | DevOps·SOCRA 작업 방식(GitOps, prod 체크리스트, 알럿·runbook, ROI, 내재화 가중치, 레거시 재설계) | `docs/devops-work.md` | 훅 (SessionStart, 인프라 레포 cwd) |
 | kubectl context·네임스페이스·리포지토리 지도 | `docs/kubectl-contexts.md` | 훅 (devops-work와 함께) |
 | Notion·Claude Docs 문서 문장·포맷, 쉬운 표현(소제목·라벨·열 이름. Tech Spec·Jira·Task에도 적용) | `docs/notion-writing-style.md` | Read. 한 줄 요약은 CLAUDE.md 응답 기본값(상시). Tech Spec은 `spec_tool.py lint`가 사례 표의 표현을 경고로 잡고 리뷰어가 새 표현을 본다 |
-| Jira 티켓 유형별 템플릿, Space 고르기(PLE·PLEYOYO)와 필드 관례 | `docs/jira-ticket-template.md` | Read (CLAUDE.md 라우팅 표, weekly:plan, jira:create-ticket) |
+| Jira 티켓 유형별 템플릿, Space 고르기(PLE·PLEYOYO)와 필드 관례 | `docs/jira-ticket-template.md` | Read (CLAUDE.md 라우팅 표, weekly:plan, to-ticket) |
 | 이력서 bullet | `docs/resume-format-convention.md` | Read (task:review, resume:bullet) |
 | 경력기술서·성과평가 PAR | `docs/par-format-convention.md` | Read |
 | 면접 준비·학습 세션·브리핑 같은 개인 업무 방식 | `docs/personal-workflow.md` | Read |

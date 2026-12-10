@@ -1,7 +1,7 @@
 ---
-name: jira:create-ticket
+name: to-ticket
 description: |
-  요청(Slack 스레드, 대화, 붙여 넣은 글)을 읽고 현재 설정과 측정으로 근거를 확인한 뒤 Background·문제 정의·원인·Goal·Key Result(또는 완료 기준) 초안을 만들어, 사용자 확인 후 Jira 백로그 티켓으로 등록하는 스킬(YOYO 작업은 PLEYOYO, 그 외는 PLE). 사용 시점: (1) 다른 팀의 요청·문의를 백로그로 옮길 때, (2) 대화로 정리한 개선 과제를 Jira 티켓으로 남길 때, (3) 요청자의 제안을 측정으로 검증해 목표를 다시 잡을 때. 트리거 키워드: "jira 등록", "백로그에 등록", "jira 티켓 만들어", "티켓으로 만들어", "jira:create-ticket", "/jira:create-ticket".
+  요청(Slack 스레드, 대화, 붙여 넣은 글)을 읽고 현재 설정과 측정으로 근거를 확인한 뒤 Background·문제 정의·원인·Goal·Key Result(또는 완료 기준) 초안을 만들어, 사용자 확인 후 Jira 백로그 티켓으로 등록하는 스킬(YOYO 작업은 PLEYOYO, 그 외는 PLE). 사용 시점: (1) 다른 팀의 요청·문의를 백로그로 옮길 때, (2) 대화로 정리한 개선 과제를 Jira 티켓으로 남길 때, (3) 요청자의 제안을 측정으로 검증해 목표를 다시 잡을 때. 트리거 키워드: "jira 등록", "백로그에 등록", "jira 티켓 만들어", "티켓으로 만들어", "to-ticket", "/to-ticket".
 allowed-tools:
   - Read
   - Grep
@@ -15,7 +15,7 @@ allowed-tools:
   - mcp__claude_ai_Atlassian_MCP__editJiraIssue
   - mcp__claude_ai_Atlassian_MCP__atlassianUserInfo
 ---
-# jira:create-ticket
+# to-ticket
 
 요청을 측정으로 검증해 문제 정의와 목표를 다시 세우고, 사용자 확인을 거쳐 Jira 백로그 티켓 하나로 등록한다.
 
