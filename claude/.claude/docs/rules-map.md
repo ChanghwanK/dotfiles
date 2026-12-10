@@ -14,7 +14,8 @@
 | Task·업무 노트·Tech Spec의 Goals·Key Result 작성과 세 칸(Goals·KR·Todo) 구분 | `skills/task:keyresult/SKILL.md` | Skill (capture·eng-note·tech-spec·grill-me가 포인터로 호출) |
 | 실행 계획(Todo)과 큰 작업의 분해(단계 > Task > 하위 항목), 판단 조건 3가지, Task 완료 조건(As-is → To-be)·연결된 결정·판정 근거, 선행관계와 순서 | `skills/task:split/SKILL.md` | Skill (사용자 호출, eng-note `plan`·task:keyresult Todo 칸이 포인터로 호출) |
 | 플랜 섹션 순서·이름, 플랜 TODO 운영(`plan-todo.py`) | `docs/plan-format.md` | 훅 (PostToolUse `EnterPlanMode`). 사용자가 Shift+Tab으로 플랜 모드를 켜면 도구 호출이 없어 훅이 돌지 않는다 |
-| 코드 작성·리팩터링·테스트 품질 | `docs/code-quality-convention.md` | Read |
+| 코드 작성·리팩터링·테스트 품질(판단의 자리: 흐름 코드와 도메인 코드 포함) | `docs/code-quality-convention.md` | Read |
+| 판단 로직이 있는 기능의 구현 절차, BE·FE 공통(0. 범위와 계약, tech spec에 있으면 가져옴 → 1. 구현과 동작 테스트 → 2. 리팩터링 → 3. Reviewer 독립 리뷰 → 4. 리팩터링 → 5. QA). 레포 자체 구현 절차가 있으면 그 절차에 양보. 규칙은 convention, 형태별 차이는 `references/backend.md`·`references/frontend.md`(사례는 `*-examples.md`) | `skills/to-code-implements/SKILL.md`, 전용 에이전트 `agents/to-code-implements-explorer.md`·`agents/to-code-implements-reviewer.md` | Skill (description 트리거, 사용자 호출) |
 | DevOps·SOCRA 작업 방식(GitOps, prod 체크리스트, 알럿·runbook, ROI, 내재화 가중치, 레거시 재설계) | `docs/devops-work.md` | 훅 (SessionStart, 인프라 레포 cwd) |
 | kubectl context·네임스페이스·리포지토리 지도 | `docs/kubectl-contexts.md` | 훅 (devops-work와 함께) |
 | Notion·Claude Docs 문서 문장·포맷 | `docs/notion-writing-style.md` | Read |

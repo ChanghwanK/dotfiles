@@ -203,6 +203,102 @@ class OrderService {
 }
 ```
 
+### 판단의 자리: 흐름 코드와 도메인 코드
+
+진입점 코드(Service, 핸들러, use case, `Reconcile`, UI 컴포넌트)는 흐름만 갖고, 업무 판단은 I/O 없는 도메인 코드가 갖습니다. 위 "부수효과 격리"를 애플리케이션 진입점에 적용한 규칙이라 언어와 무관하고, 모양은 레포의 관용을 따릅니다(아래 "패러다임별 형태").
+
+- 흐름 코드에는 읽기 → 도메인 코드에 판단 위임 → 쓰기만 남깁니다. 흐름 코드 본문의 업무 분기(상태 비교, 권한·중복 판정)는 책임이 새는 신호입니다.
+- 판별 질문 1, 의존: "이 판단은 무엇에 의존하는가?" 그 데이터를 다루는 도메인 코드가 판단의 주인입니다.
+  - 업무 규칙이 저장소 질의(`existsBy...`)에 기대면, 필요한 데이터를 한 번 읽어 도메인 코드에 넘기고 도메인 코드가 판단합니다. 저장소는 데이터를 꺼내고 쓰는 책임만 집니다.
+  - 컬렉션 전체에 대한 규칙(중복, 존재, 판정)은 그 컬렉션을 다루는 도메인 타입이나 함수 한 곳에 둡니다. 클래스 기반 언어에서는 일급 컬렉션이 그 자리입니다.
+- 판별 질문 2, 주체: "이 행위의 주체는 누구인가?" 화면 관점("블로그에 글을 발행한다")이 아니라 행위 관점("블로그 멤버가 글을 발행한다")으로 진입점을 고릅니다. 주체를 조회할 수 있다는 사실이 곧 자격 검증이 되면 타입별 분기가 사라집니다.
+- 하지 않는 것:
+  - 흐름 코드 본문을 private 메서드로 옮기고 끝내기. 판단이 같은 곳에 남습니다(위 "private 메서드 판별 기준").
+  - 도메인 코드로 뺄 수 있는 판단을 다른 Service로 분리하기. 분리한 쪽도 저장소에 기대므로 단위 테스트가 안 됩니다.
+- 테스트: 도메인 판단은 프레임워크·DB 없는 단위 테스트로 지키고, 흐름 코드는 진입점 수준에서 관찰 가능한 결과(응답, 저장된 상태, 화면)로 확인합니다. 내부 협력 객체의 호출 여부를 확인하지 않습니다(아래 "테스트 코드 기준"의 의존성 선택 순서).
+
+패러다임별 형태 (원칙은 같고 모양만 다릅니다):
+
+| | 클래스 기반 계층 (Spring 등) | Go·함수 중심 | 컨트롤러 (Reconcile 루프) | 프론트엔드 |
+|--|--|--|--|--|
+| 흐름 코드 | Service 메서드 | 핸들러·use case 함수 | `Reconcile` | 컴포넌트, 이벤트 핸들러 |
+| 판단의 주인 | 엔티티·일급 컬렉션의 메서드 | 데이터를 인자로 받는 패키지 함수, 상태를 가진 타입이면 그 struct의 메서드 | 관측 상태를 받아 원하는 상태를 계산하는 순수 함수 | 컴포넌트 밖의 순수 함수·selector·reducer (화면 판단만) |
+| 데이터 타입 | 행동을 가진 객체 | 필드를 그대로 쓰는 plain struct | API 타입은 데이터만 둔다 | 서버 응답 타입은 데이터만, 서버 상태는 캐시가 소유 |
+
+- 이 규칙을 위해 레포에 없는 계층(Service/Repository/Domain 패키지, 인터페이스)을 새로 만들지 않습니다. Go 코드에 클래스 기반 계층을 옮기지 않고, 판단 함수를 분리하는 데서 멈춥니다.
+- API 계약 타입(CRD 타입, protobuf 메시지, 요청·응답 DTO)에는 업무 행동을 붙이지 않습니다. 직렬화·버전 경계라 여러 버전과 클라이언트가 공유하므로, 판단은 그 타입을 받는 함수에 둡니다.
+
+적용하지 않는 곳:
+- 판단이 거의 없는 CRUD.
+- 트랜잭션 스크립트가 기존 패턴인 레포. 기존 패턴을 먼저 따르고, 바꾸려면 먼저 제안합니다.
+- 재시도·충돌·순서 조율이 대부분인 오케스트레이션 코드. 흐름이 곧 문제의 본질이라 흐름을 얇게 만들 수 없습니다. 이 경우에도 흐름 안의 개별 판단은 순수 함수로 뺍니다.
+
+깨지는 조건:
+- 조회 크기: "한 번 읽어 도메인 코드가 판단"은 대상 집합에 작은 상한이 있을 때만 씁니다(슬롯당 예약 수). 상한이 없으면 질의를 저장소에 두되 이름을 업무 언어로 짓습니다(`existsActiveReservation`).
+- 동시성: 읽은 뒤 판단(check-then-act)은 동시 요청을 막지 못합니다. 불변식(중복 예약 금지)은 유니크 제약, 락, 낙관적 동시성(버전 컬럼, `resourceVersion`)으로 저장소에서도 보장합니다. 도메인 판단은 저장소 제약을 대체하지 않습니다.
+- 클라이언트와 서버: 업무 판단(가능 여부, 권한, 가격, 상태 전이)은 서버가 최종 판단하고, 프론트엔드는 응답의 판정 필드를 씁니다. 같은 업무 규칙을 프론트엔드에 다시 구현하면 같은 지식이 두 곳에 생기므로, 프론트엔드 판단 코드는 화면 판단(표시 여부, 문구, 활성 여부)만 갖습니다.
+
+```java
+// 부족한 코드: 업무 규칙이 저장소 질의와 Service 분기에 흩어져 있다
+@Transactional
+public Reservation reserve(String name, ReservationSaveCommand command) {
+    Slot slot = reservationSlotRepository.findById(command.slotId());
+    if (reservationRepository.existsByNameAndSlot(name, slot)) {
+        throw new IllegalStateException("내가 이미 예약했거나 대기 중입니다.");
+    }
+    if (reservationRepository.existsBySlotAndStatus(slot, ReservationStatus.RESERVED)) {
+        return reservationRepository.save(Reservation.wait(name, slot));
+    }
+    return reservationRepository.save(Reservation.reserved(name, slot));
+}
+
+// 더 좋은 코드: Service는 읽기 → 위임 → 쓰기, 판정은 일급 컬렉션이 한다
+@Transactional
+public Reservation reserve(String name, ReservationSaveCommand command) {
+    Slot slot = getSlot(command.slotId());
+    Reservations reservations = new Reservations(reservationRepository.findAllBySlot(slot));
+    Reservation reservation = reservations.reserve(name, slot);
+    return reservationRepository.save(reservation);
+}
+```
+
+```go
+// 부족한 코드: Reconcile 안에서 읽기, 업무 판단, 쓰기가 섞여 envtest 없이는 판단을 검증할 수 없다
+func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	var app v1.App
+	if err := r.Get(ctx, req.NamespacedName, &app); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+	replicas := int32(1)
+	if app.Spec.Tier == "prod" {
+		replicas = 3
+	}
+	// ... Deployment를 조회해 없으면 Create, replicas가 다르면 Update
+}
+
+// 더 좋은 코드: 원하는 상태 계산은 순수 함수, Reconcile은 읽기 → 계산 → 적용
+func desiredDeploymentSpec(app v1.App) appsv1.DeploymentSpec {
+	replicas := int32(1)
+	if app.Spec.Tier == "prod" {
+		replicas = 3
+	}
+	return appsv1.DeploymentSpec{Replicas: &replicas /* ... */}
+}
+
+func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	var app v1.App
+	if err := r.Get(ctx, req.NamespacedName, &app); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+	dep := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: app.Name, Namespace: app.Namespace}}
+	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, dep, func() error {
+		dep.Spec = desiredDeploymentSpec(app)
+		return controllerutil.SetControllerReference(&app, dep, r.Scheme)
+	})
+	return ctrl.Result{}, err
+}
+```
+
 ## 3. 주석 기준
 
 기본값은 "코드로 설명한다"이고, 주석은 코드만 읽어서는 알 수 없는 것을 적을 때만 씁니다. 불필요한 주석은 쓰지 않습니다.
@@ -266,7 +362,7 @@ const eligibleUsers = allUsers.filter(user => user.active)
 - 정상 케이스만 검증하는 테스트는 완료로 보지 않습니다. 정상 경로는 개발자가 이미 손으로 확인한 경로라 숨은 결함을 거의 잡지 못합니다. 대상 동작마다 경계값, 실패 케이스, 권한 없음, 중복 요청, 이미 처리된 상태, 시간/타임존, 외부 의존성 실패 중 변경 위험에 맞는 것을 최소 하나 포함합니다.
 - 테스트는 동작이 바뀌면 실패하고, 구조만 바뀌면(이름 변경, 내부 분해) 통과해야 합니다. 대상 코드를 일부러 고장 냈는데 통과하는 테스트(assert 없음, mock 호출 여부만 확인)는 검증이 아닙니다.
 - 의존성은 실제 구현 > fake > stub > 호출 검증(mock) 순서로 고릅니다. 호출 검증은 구현에 묶여 리팩터링마다 깨지므로 호출 자체가 요구사항일 때만 씁니다.
-- 테스트 안에 분기·반복 로직을 두지 않습니다. 비동기는 고정 sleep 대신 조건을 기다리고, 시간은 주입합니다.
+- 테스트 안에 분기·반복 로직을 두지 않습니다. 케이스를 나열하는 table-driven 루프(`it.each`, Go의 `for _, tt := range tests`)는 예외이고, 루프 본문에는 단언(기대값 비교) 외의 분기를 두지 않습니다. 비동기는 고정 sleep 대신 조건을 기다리고, 시간은 주입합니다.
 - 실패 메시지만 보고 기대값, 실제값, 관련 입력을 알 수 있어야 합니다.
 - 테스트 데이터는 의도를 드러내야 하며, 의미 없는 랜덤 값이나 과도하게 현실적인 fixture는 피합니다.
 - 하나의 테스트는 보통 하나의 이유로 실패해야 합니다.
@@ -314,6 +410,7 @@ it("does not issue coupons to inactive paid users", () => {
 - 이름과 구조만으로 의도가 읽히는가?
 - 책임 경계가 흐려진 부분은 없는가?
 - 값을 돌려주는 함수가 상태를 바꾸지 않고, 계산 로직에 I/O가 섞이지 않았는가?
+- 흐름 코드(Service, 핸들러, `Reconcile`, 컴포넌트)에 업무 분기가 남지 않았는가?
 - 계산 함수가 현재 시각, 난수, 전역 상태를 직접 읽지 않고 인자로 받는가?
 - 두 번 이상 실행될 수 있는 명령은 멱등한가?
 - 추출한 함수는 본문을 열지 않고 이름만으로 읽히는가?
