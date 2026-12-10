@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Tech Spec 실행 폴더 관리, 포맷 lint, HTML 렌더, 리뷰 집계.
 
-  spec_tool.py init <slug> --title "<제목>"            실행 폴더 생성, 경로 출력
+  spec_tool.py init <slug> --title "<제목>"            실행 폴더 생성, 경로 출력(같은 날짜·slug가 있으면 거부)
   spec_tool.py link-research <run_dir> <research_run>   research:deep 실행 폴더를 research/로 연결
-  spec_tool.py lint <run_dir>                          spec.md 포맷 검사(H2 고정 다섯 개 등)
-  spec_tool.py render <run_dir> [--round N]            spec.md → spec.html
-  spec_tool.py snapshot <run_dir> --round N            spec.md → history/spec-rN.md
-  spec_tool.py diff <run_dir> --round N                history/spec-r(N-1).md 대비 바뀐 섹션 출력
+  spec_tool.py lint <run_dir>                          렌더 전 깨짐 검사(토글 순서·짝, em dash, 목록 들여쓰기)
+  spec_tool.py render <run_dir> [--round N]            spec.md → spec.html (--round 기본값: run.json의 마지막 리뷰 라운드)
+  spec_tool.py snapshot <run_dir> --round N            spec.md → history/spec-rN.md (있으면 거부)
+  spec_tool.py snapshot <run_dir> --draft              spec.md → history/draft-<시각>.md
   spec_tool.py reviews <run_dir> --stage plan|spec --round N
-                                                       리뷰 JSON에 id 부여, 심각도 집계, 미판정 id 출력
+                                                       리뷰 JSON에 id 부여, 처리 상태 집계, 미판정 id 출력
+  spec_tool.py diff / briefing                         현재 흐름에서 쓰지 않음
 
 python-markdown(tables, fenced_code, md_in_html, toc, sane_lists)만 쓴다.
 """
@@ -25,9 +26,19 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
 RUNS = Path.home() / ".claude" / "tech-spec-runs"
-H2_FIXED = ["Background", "Goals & KeyResult", "설계 및 계획", "예상 질문 정리", "마일스톤"]
+# 본문의 미정 표시. `(미정)`은 H3 제목(핵심 선택이 미정), `(미정: 누가, 무엇을 보고, 추천)`은 본문(일부만 미정)
+UNDECIDED_RE = re.compile(r"\(미정(:[^)]*)?\)")
+BASIS_SUMMARY_RE = re.compile(r"<summary>\s*근거와 고민([^<]*)</summary>")
 OBJECTIVE_RE = re.compile(r"^>\s*\[!objective\]\s*(.+)$", re.IGNORECASE)
 SEVERITIES = ("blocker", "major", "minor")
+# render가 치환하는 템플릿 자리표시자. 렌더 뒤에 남으면 템플릿과 렌더 코드가 어긋난 것이다
+PLACEHOLDERS = ("TITLE", "OBJECTIVE", "META", "TOC", "DECISIONS", "BODY", "FOOTER")
+DETAILS_TAG_RE = re.compile(r"<details\b|</details\s*>")
+INLINE_CODE_RE = re.compile(r"`[^`]*`")
+ADJ_ROW_RE = re.compile(r"^\s*-?\s*`?([\w-]+-r\d+-\d+)`?\s*\|\s*(수용|기각|보류)\s*(?:\|([^|]*))?(?:\|(.*))?$")
+# 리뷰 지적의 처리 상태. 판정(수용/기각/보류)과 반영 여부를 나눠 본다
+APPLIED, ACCEPTED_UNAPPLIED, ON_HOLD, REJECTED, UNDECIDED = "반영", "수용·미반영", "보류", "기각", "미판정"
+UNRESOLVED = (ACCEPTED_UNAPPLIED, UNDECIDED)
 
 
 def out(obj) -> None:
@@ -82,16 +93,17 @@ def sections(text: str) -> dict[str, str]:
 
 def cmd_init(a) -> int:
     run = RUNS / f"{dt.date.today().isoformat()}-{a.slug}"
+    if run.exists():  # 같은 작업을 새 폴더로 시작하면 이전 리뷰·이력과 갈라진다
+        sys.exit(f"이미 있는 실행 폴더다: {run}\n이어서 쓰려면 이 폴더로 재개한다. 다른 작업이면 slug를 바꾼다")
     for sub in ("reviews", "history", "context"):
-        (run / sub).mkdir(parents=True, exist_ok=True)
-    meta = run / "run.json"
-    if not meta.exists():
-        meta.write_text(json.dumps({"title": a.title, "slug": a.slug, "created": dt.datetime.now().isoformat(timespec="seconds"),
-                                    "artifact_url": "", "research_run": "", "max_rounds": a.max_rounds},
-                                   ensure_ascii=False, indent=1), encoding="utf-8")
-    adj = run / "adjudication.md"
-    if not adj.exists():
-        adj.write_text("# 리뷰 판정 기록\n\n형식: `issue_id | 수용 / 기각 / 보류 | 근거 또는 반영 위치`\n\n", encoding="utf-8")
+        (run / sub).mkdir(parents=True)
+    (run / "run.json").write_text(json.dumps({"title": a.title, "slug": a.slug,
+                                              "created": dt.datetime.now().isoformat(timespec="seconds"),
+                                              "artifact_url": "", "research_run": "", "review_round": 0},
+                                             ensure_ascii=False, indent=1), encoding="utf-8")
+    (run / "adjudication.md").write_text(
+        "# 리뷰 판정 기록\n\n형식: `issue_id | 수용 / 기각 / 보류 | 근거 | 반영 위치`\n"
+        "반영 위치는 수용한 지적을 spec.md에 반영한 뒤 채운다. 비어 있으면 미반영으로 센다\n\n", encoding="utf-8")
     print(run)
     return 0
 
@@ -116,80 +128,59 @@ def cmd_link_research(a) -> int:
 # ---------------------------------------------------------------- lint
 
 def lint_text(text: str) -> dict:
+    """렌더 전 깨짐만 확인한다. 형식과 내용 품질은 함께 쓰기 대화와 리뷰가 본다.
+
+    errors: `<details>` 순서·짝 불일치(토글이 깨진다), em dash(전역 하드 가드레일).
+    warnings: 목록 들여쓰기가 4칸 배수가 아님(중첩 목록이 깨진다).
+    stats: 미정 배너와 최종 보고에 쓰는 집계.
+    """
     errors, warnings = [], []
-    rows = strip_code(text)
-    body = [(i, l) for i, l, c in rows if not c]
-    h1 = [(i, l) for i, l in body if re.match(r"^# ", l)]
-    h2 = [(i, l[3:].strip()) for i, l in body if l.startswith("## ")]
-    obj = [(i, l) for i, l in body if OBJECTIVE_RE.match(l)]
-    if len(h1) != 1:
-        errors.append(f"H1은 정확히 1개여야 한다(현재 {len(h1)}개)")
-    if len(obj) != 1:
-        errors.append(f"Objective 콜아웃(`> [!objective] ...`)은 정확히 1개여야 한다(현재 {len(obj)}개)")
-    elif h2 and obj[0][0] > h2[0][0]:
-        errors.append("Objective 콜아웃은 첫 H2보다 앞에 있어야 한다")
-    names = [n for _, n in h2]
-    if names != H2_FIXED:
-        errors.append(f"H2는 {H2_FIXED} 순서여야 한다. 현재 {names}")
-    sec = sections(text)
-    gk = sec.get("Goals & KeyResult", "")
-    if "**Goal**" not in gk:
-        errors.append("Goals & KeyResult에 `**Goal**` 불릿이 없다")
-    if "**Key Result**" not in gk:
-        errors.append("Goals & KeyResult에 `**Key Result**` 불릿이 없다")
-    elif not re.search(r"^\s+- KR\d+\. ", gk, re.M):
-        warnings.append("Key Result가 `KRn. ...` 헤드라인 형식이 아니다(task:keyresult)")
-    todo_key = next((k for k in sec if k.startswith("설계 및 계획 > ") and k.endswith("Todo")), None)
-    if not todo_key:
-        errors.append("설계 및 계획에 `### Todo`가 없다")
-    elif not re.search(r"^\s*- \[[ xX]\] ", sec[todo_key], re.M):
-        errors.append("Todo에 체크박스(`- [ ] `)가 없다")
-    design_h3 = [k for k in sec if k.startswith("설계 및 계획 > ") and not k.endswith("Todo")]
-    if not design_h3:
-        warnings.append("설계 및 계획에 Todo 외 주제별 H3가 없다")
-    for name in ("예상 질문 정리", "마일스톤"):
-        if not sec.get(name):
-            warnings.append(f"{name} 섹션이 비어 있다")
+    body = [(i, l) for i, l, c in strip_code(text) if not c]
     for i, l in body:
-        if "—" in l:
+        if "\u2014" in l:
             errors.append(f"{i}행: em dash(U+2014) 사용")
         m = re.match(r"^( +)(?:[-*+]|\d+\.) ", l)
         if m and len(m.group(1)) % 4:
             warnings.append(f"{i}행: 목록 들여쓰기가 4칸 배수가 아니다(렌더 시 중첩이 깨짐)")
-    undecided = len(re.findall(r"\(미결정", "\n".join(l for _, l in body)))
-    dec_key = next((k for k in sec if k.startswith("설계 및 계획 > ") and k.endswith("결정 필요")), None)
-    if undecided and not dec_key:
-        errors.append(f"본문에 `(미결정` 표시가 {undecided}개 있는데 설계 및 계획에 `### 결정 필요` 표가 없다")
-    dec_rows = 0
-    if dec_key:
-        dec_rows = max(0, len([l for l in sec[dec_key].splitlines() if l.startswith("|")]) - 2)
-        if not dec_rows:
-            errors.append("`### 결정 필요`에 표 행이 없다")
-        head = next((l for l in sec[dec_key].splitlines() if l.startswith("|")), "")
-        if [c.strip() for c in head.strip().strip("|").split("|")] != DECISION_COLS:
-            errors.append(f"`### 결정 필요` 표 머리글은 {DECISION_COLS}여야 한다")
-        for l in sec[dec_key].splitlines():
-            if re.match(r"^\|\s*\d+\s*\|", l):
-                c = [x.strip() for x in l.strip().strip("|").split("|")]
-                if len(c) > 2 and c[2] not in ("필수", "필수 아님"):
-                    errors.append(f"결정 {c[0]}번의 필수 칸은 `필수` 또는 `필수 아님`이어야 한다(현재 `{c[2]}`)")
-        nums = {l.split("|")[1].strip() for l in sec[dec_key].splitlines() if re.match(r"^\|\s*\d+\s*\|", l)}
-        explained = set(re.findall(r"<summary>\s*(\d+)\.", sec[dec_key]))
-        if nums - explained:
-            warnings.append(f"`### 결정 필요` 항목 {sorted(nums - explained, key=int)}에 상세 설명(`<details>`의 `<summary>N. ...`)이 없다")
-    opens = sum(l.count("<details") for _, l in body)
-    closes = sum(l.count("</details>") for _, l in body)
-    if opens != closes:
-        errors.append(f"<details> 열림 {opens}개, 닫힘 {closes}개가 맞지 않는다")
+    errors += details_errors(body)
+    sec = sections(text)
+    undecided_h3, undecided_inline = collect_undecided(body)
     stats = {
         "h3": [k.split(" > ", 1)[1] for k in sec if " > " in k],
-        "todo_items": len(re.findall(r"^\s*- \[[ xX]\] ", sec.get(todo_key or "", ""), re.M)),
-        "undecided_marks": undecided,
-        "decision_rows": dec_rows,
+        "undecided_h3": undecided_h3,
+        "undecided_inline": undecided_inline,
+        "basis_toggles": len(BASIS_SUMMARY_RE.findall(text)),
         "unconfirmed_cause": len(re.findall(r"\(원인 미확인\)", text)),
         "chars": len(text),
     }
     return {"ok": not errors, "errors": errors, "warnings": warnings, "stats": stats}
+
+
+def details_errors(body: list[tuple[int, str]]) -> list[str]:
+    """`<details>`를 스택으로 따라가 닫는 태그가 먼저 오거나 닫히지 않은 토글을 줄 번호로 알린다. 인라인 코드 안의 태그는 본문이 아니다."""
+    errors, stack = [], []
+    for i, l in body:
+        for tag in DETAILS_TAG_RE.findall(INLINE_CODE_RE.sub("", l)):
+            if not tag.startswith("</"):
+                stack.append(i)
+            elif stack:
+                stack.pop()
+            else:
+                errors.append(f"{i}행: 열리지 않은 </details>")
+    errors += [f"{i}행: 닫히지 않은 <details>" for i in stack]
+    return errors
+
+
+def collect_undecided(body: list[tuple[int, str]]) -> tuple[list[str], int]:
+    """미정 표시를 모은다. 소제목의 미정은 제목 목록으로, 본문의 미정은 개수로 센다."""
+    headings, inline = [], 0
+    for _, l in body:
+        for _m in UNDECIDED_RE.finditer(l):
+            if l.startswith("#"):
+                headings.append(l.lstrip("#").strip())
+                break
+            inline += 1
+    return headings, inline
 
 
 def cmd_lint(a) -> int:
@@ -204,26 +195,30 @@ def cmd_lint(a) -> int:
 
 # ---------------------------------------------------------------- render
 
-def review_meta(run: Path, rnd: int | None) -> str:
-    chips = []
-    if rnd:
-        chips.append(f'<span class="chip gray">라운드 {rnd} 리뷰 반영</span>')
-        counts = {s: 0 for s in SEVERITIES}
-        adj = adjudicated_ids(run)
-        rejected = adj["기각"] | adj["보류"]
-        for f in (run / "reviews").glob(f"*-spec-r{rnd}.json"):
-            for it in json.loads(f.read_text(encoding="utf-8")).get("issues", []):
-                if it.get("id") not in rejected and it.get("severity") in counts:
-                    counts[it["severity"]] += 1
-        if any(counts.values()) or list((run / "reviews").glob(f"*-spec-r{rnd}.json")):
-            chips.append(f'<span class="chip {"red" if counts["blocker"] else "green"}">blocker {counts["blocker"]}</span>')
-            chips.append(f'<span class="chip {"yellow" if counts["major"] else "green"}">major {counts["major"]}</span>')
-            chips.append(f'<span class="chip gray">minor {counts["minor"]}</span>')
-        else:
-            chips.append('<span class="chip yellow">리뷰 전</span>')
-    else:
+def review_meta(run: Path, rnd: int) -> str:
+    """메타 줄 칩. 라운드 rnd 지적을 처리 상태별로 센다: 미해결(미판정, 수용했지만 미반영)은 심각도별, 반영·보류·기각은 건수."""
+    chips = [f"<span>{dt.date.today().isoformat()}</span>"]
+    files = list((run / "reviews").glob(f"*-spec-r{rnd}.json")) if rnd else []
+    if not files:
         chips.append('<span class="chip yellow">리뷰 전</span>')
-    chips.insert(0, f"<span>{dt.date.today().isoformat()}</span>")
+        return "\n    ".join(chips)
+    rows = adjudication_rows(run)
+    unresolved = {s: 0 for s in SEVERITIES}
+    by_status = {APPLIED: 0, ON_HOLD: 0, REJECTED: 0}
+    for f in files:
+        for it in json.loads(f.read_text(encoding="utf-8")).get("issues", []):
+            status = issue_status(it.get("id", ""), rows)
+            if status in UNRESOLVED:
+                unresolved[it.get("severity", "minor")] = unresolved.get(it.get("severity", "minor"), 0) + 1
+            else:
+                by_status[status] += 1
+    blocking = unresolved["blocker"] + unresolved["major"]
+    chips.append(f'<span class="chip gray">라운드 {rnd} 리뷰</span>')
+    chips.append(f'<span class="chip {"red" if blocking else "green"}">미해결 blocker {unresolved["blocker"]} · '
+                 f'major {unresolved["major"]} · minor {unresolved["minor"]}</span>')
+    chips.append(f'<span class="chip green">반영 {by_status[APPLIED]}</span>')
+    chips.append(f'<span class="chip {"yellow" if by_status[ON_HOLD] else "gray"}">보류 {by_status[ON_HOLD]}</span>')
+    chips.append(f'<span class="chip gray">기각 {by_status[REJECTED]}</span>')
     return "\n    ".join(chips)
 
 
@@ -255,108 +250,41 @@ def render_markdown(md_text: str) -> tuple[str, str]:
         return m.group(0).replace('<div class="table-wrap">', f'<div class="table-wrap wide cols-{cols}">', 1) if cols >= 4 else m.group(0)
 
     body = re.sub(r'<div class="table-wrap"><table>.*?</table></div>', widen, body, flags=re.S)
-    body = mark_decisions(body)
+    body = mark_undecided(body)
+    body = strike(body)
     return body, toc_html
 
 
-DECISION_ID = "결정-필요"
-DECISION_COLS = ["#", "결정", "필수", "선택지", "추천", "판단 기준"]
-
-
-def mark_decisions(body: str) -> str:
-    """`### 결정 필요` 표를 강조 표로 바꾸고, 본문의 `(미결정` 표시를 노란 표시로 바꾼다(코드 블록 제외)."""
-    # 제목과 표 사이에 정의 문단이 올 수 있다. 다음 제목(h2/h3)을 넘어가지 않는다
-    body = re.sub(rf'<h3 id="{DECISION_ID}">([^<]*)</h3>((?:(?!<h[23][ >]).)*?)<div class="table-wrap([^"]*)">',
-                  rf'<h3 id="{DECISION_ID}" class="decide-h">\1</h3>\2<div class="table-wrap\3 decide-table">', body, count=1, flags=re.S)
-    def chips(m: re.Match) -> str:  # 필수 열 값을 칩으로
-        t = m.group(0)
-        t = t.replace("<td>필수 아님</td>", '<td><span class="chip gray">필수 아님</span></td>')
-        return t.replace("<td>필수</td>", '<td><span class="chip red">필수</span></td>')
-
-    body = re.sub(r'<div class="table-wrap[^"]* decide-table"><table>.*?</table>', chips, body, flags=re.S)
-    body = attach_decision_details(body)
+def strike(body: str) -> str:
+    """`~~기각한 선택지~~`를 취소선으로 바꾼다(python-markdown 기본 확장에 없다). 코드 블록은 건드리지 않는다."""
     parts = re.split(r"(<pre.*?</pre>|<code>.*?</code>)", body, flags=re.S)
     for i in range(0, len(parts), 2):
-        parts[i] = parts[i].replace("(미결정", '(<mark class="undecided">미결정</mark>')
+        parts[i] = re.sub(r"~~(?=\S)(.+?)(?<=\S)~~", r"<del>\1</del>", parts[i])
     return "".join(parts)
 
 
-def attach_decision_details(body: str) -> str:
-    """표 뒤의 `<details><summary>N. ...</summary>` 설명을 해당 행 아래 펼침 행으로 옮기고 '상세 보기' 버튼을 단다."""
-    m = re.search(r'(<div class="table-wrap[^"]* decide-table"><table>)(.*?)(</table></div>)', body, flags=re.S)
-    if not m:
-        return body
-    nxt = re.search(r"<h[23][ >]", body[m.end():])
-    tail_end = m.end() + (nxt.start() if nxt else len(body) - m.end())
-    tail = body[m.end():tail_end]
-    details = {}
+def mark_undecided(body: str) -> str:
+    """본문의 `(미정`(옛 표기 `(미결정` 포함) 표시를 노란 표시로 바꾼다(코드 블록 제외)."""
+    parts = re.split(r"(<pre.*?</pre>|<code>.*?</code>)", body, flags=re.S)
+    for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r"\((미정|미결정)", r'(<mark class="undecided">\1</mark>', parts[i])
+    return "".join(parts)
 
-    def grab(d: re.Match) -> str:
-        details[d.group(1)] = d.group(2).strip()
+
+def undecided_banner(body: str) -> str:
+    """미정이 붙은 소제목과 본문 미정 건수를 목차와 본문 사이 배너로 보여 준다. 소제목을 누르면 그 자리로 간다."""
+    heads = []
+    for hid, inner in re.findall(r'<h[23] id="([^"]+)"[^>]*>(.*?)</h[23]>', body, flags=re.S):
+        if 'class="undecided"' in inner:
+            heads.append((hid, html.escape(html.unescape(re.sub(r"<[^>]+>", "", inner).strip()))))
+    inline = body.count('class="undecided"') - len(heads)
+    if not heads and not inline:
         return ""
-
-    tail = re.sub(r"<details[^>]*>\s*<summary>\s*(\d+)\.[^<]*</summary>(.*?)</details>", grab, tail, flags=re.S)
-    if not details:
-        return body
-    table = m.group(2)
-    cols = len(re.findall(r"<th[ >]", table.split("</tr>", 1)[0]))
-
-    def row(r: re.Match) -> str:
-        tr = r.group(0)
-        cells = re.findall(r"<td[^>]*>(.*?)</td>", tr, flags=re.S)
-        n = re.sub(r"<[^>]+>", "", cells[0]).strip() if cells else ""
-        if n not in details:
-            return tr
-        did = f"dd-{n}"
-        btn = f'<button type="button" class="detail-btn" aria-expanded="false" aria-controls="{did}">상세 보기</button>'
-        tds = list(re.finditer(r"<td[^>]*>(.*?)</td>", tr, flags=re.S))
-        if len(tds) >= 2:
-            t2 = tds[1]
-            tr = tr[:t2.end() - 5] + btn + tr[t2.end() - 5:]
-        return tr + f'\n<tr class="decide-detail" id="{did}" hidden><td colspan="{cols}"><div class="detail-body">{details[n]}</div></td></tr>'
-
-    table = re.sub(r"<tr>(?:(?!</tr>).)*<td.*?</tr>", row, table, flags=re.S)
-    tools = '<div class="decide-tools"><button type="button" class="detail-all" aria-expanded="false">상세 모두 펼치기</button></div>\n'
-    return (body[:m.start()] + tools + m.group(1) + table + m.group(3) + tail + body[tail_end:])
-
-
-def decision_banner(body: str) -> str:
-    m = re.search(r'<div class="table-wrap[^"]* decide-table"><table>(.*?)</table>', body, flags=re.S)
-    if not m:
-        return ""
-    rows = re.findall(r"<tr>(.*?)</tr>", m.group(1), flags=re.S)
-    if len(rows) < 2:
-        return ""
-    head = [re.sub(r"<[^>]+>", "", h).strip() for h in re.findall(r"<th[^>]*>(.*?)</th>", rows[0], flags=re.S)]
-    ni = head.index("결정") if "결정" in head else 1
-    ri = head.index("필수") if "필수" in head else None
-    hi = head.index("#") if "#" in head else None
-    must, opt = [], []
-    for r in rows[1:]:
-        # '상세 보기' 버튼 글자가 결정 이름에 붙지 않도록 버튼을 먼저 지운다
-        raw = [re.sub(r"<button.*?</button>", "", x, flags=re.S) for x in re.findall(r"<td[^>]*>(.*?)</td>", r, flags=re.S)]
-        cells = [re.sub(r"<[^>]+>", "", x).strip() for x in raw]
-        if len(cells) <= ni:
-            continue
-        name = html.escape(html.unescape(cells[ni]))
-        num = html.escape(cells[hi]) if hi is not None and len(cells) > hi else ""
-        (opt if ri is not None and len(cells) > ri and cells[ri] == "필수 아님" else must).append((num, name))
-    if not must and not opt:
-        return ""
-    total = len(must) + len(opt)
-    split = f'<span class="chip red">필수 {len(must)}</span> <span class="chip gray">필수 아님 {len(opt)}</span>' if ri is not None else ""
-
-    def group(items: list, chip: str) -> str:
-        if not items:
-            return ""
-        lis = "".join((f'<li><span class="decide-num">{n}</span>' if n else "<li>") + f'<span class="decide-name">{x}</span></li>'
-                      for n, x in items)
-        return f'<div class="decide-group">{chip}<ul>{lis}</ul></div>'
-
-    groups = (group(must, '<span class="chip red">필수</span>' if ri is not None else "")
-              + group(opt, '<span class="chip gray">필수 아님</span>'))
-    return (f'<a class="decide-banner" href="#{DECISION_ID}"><span class="decide-count">결정 필요 {total}건</span>{split}'
-            f'<span class="decide-hint">눌러서 표로 이동</span>{groups}</a>')
+    lis = "".join(f'<li><a class="decide-name" href="#{hid}">{name}</a></li>' for hid, name in heads)
+    group = f'<div class="decide-group"><span class="chip yellow">소제목</span><ul>{lis}</ul></div>' if heads else ""
+    count = f"미정 {len(heads) + inline}건"
+    detail = f'<span class="decide-hint">소제목 {len(heads)}건, 본문 {inline}건. 본문의 노란 표시를 찾는다</span>'
+    return f'<div class="decide-banner"><span class="decide-count">{count}</span>{detail}{group}</div>'
 
 
 def slug_ko(value: str, separator: str) -> str:
@@ -413,90 +341,71 @@ def cmd_render(a) -> int:
     tmpl = (SKILL / "assets" / "spec.html.tmpl").read_text(encoding="utf-8")
     if not objective:
         tmpl = re.sub(r'\s*<div class="objective">.*?</div>', "", tmpl, count=1, flags=re.S)
-    meta_html = review_meta(run, a.round)
+    rnd = a.round if a.round is not None else int(meta.get("review_round", 0))
+    meta_html = review_meta(run, rnd)
     if a.label:
         meta_html = f'<span class="chip yellow">{html.escape(a.label)}</span>\n    ' + meta_html
     page = (tmpl.replace("{{TITLE}}", html.escape(title)).replace("{{OBJECTIVE}}", html.escape(objective))
-            .replace("{{META}}", meta_html).replace("{{TOC}}", toc).replace("{{DECISIONS}}", decision_banner(body))
+            .replace("{{META}}", meta_html).replace("{{TOC}}", toc).replace("{{DECISIONS}}", undecided_banner(body))
             .replace("{{BODY}}", body).replace("{{FOOTER}}", footer))
     dest = run / (a.out or "spec.html")
     dest.write_text(page, encoding="utf-8")
     is_spec = bool(objective)  # 브리핑처럼 Objective가 없는 문서는 스펙 전용 검사를 건너뛴다
     structure = check_html_structure(page, text if is_spec else "", is_spec)
-    out({"html": str(dest), "bytes": dest.stat().st_size, "title": title, "objective": bool(objective),
+    out({"html": str(dest), "bytes": dest.stat().st_size, "title": title, "objective": bool(objective), "review_round": rnd,
          "images_embedded": embedded, "images_missing": missing, "structure": structure})
-    return 0 if structure["ok"] else 1
+    return 0  # 구조 검사는 경고만 싣는다. 렌더를 멈추지 않는다
 
 
 def check_html_structure(page: str, md_text: str, is_spec: bool) -> dict:
-    """HTML 정본 구조(spec-format.md "HTML 출력 구조")를 검사한다. 템플릿이나 렌더가 바뀌어 구조가 깨지면 잡는다."""
-    errors = []
-    if "{{" in page:
-        errors.append("치환되지 않은 템플릿 자리표시자가 남았다")
-    if "max-width: none" not in page:
-        errors.append("전체 폭 레이아웃(.page max-width: none)이 아니다")
+    """렌더 결과가 템플릿대로 나왔는지 본다. 템플릿이나 렌더 코드가 고장 난 경우를 알리는 경고이며 렌더를 막지 않는다."""
+    warnings = []
+    left = [n for n in PLACEHOLDERS if "{{" + n + "}}" in page]
+    if left:
+        warnings.append(f"치환되지 않은 템플릿 자리표시자가 남았다: {left}")
     order = ["<h1>", '<nav class="toc"', '<article class="doc">', "<footer>"]
-    if is_spec:
-        order.insert(1, '<div class="objective">')
     pos = [page.find(t) for t in order]
     if any(x < 0 for x in pos):
-        errors.append(f"필수 블록이 없다: {[t for t, x in zip(order, pos) if x < 0]}")
+        warnings.append(f"필수 블록이 없다: {[t for t, x in zip(order, pos) if x < 0]}")
     elif pos != sorted(pos):
-        errors.append("블록 순서가 H1 → Objective → 목차 → 본문 → footer가 아니다")
+        warnings.append("블록 순서가 H1 → 목차 → 본문 → footer가 아니다")
     toc = re.search(r'<nav class="toc".*?</nav>', page, flags=re.S)
     toc_links = len(re.findall(r"<a href=", toc.group(0))) if toc else 0
-    if toc_links < 3:
-        errors.append(f"목차 링크가 {toc_links}개뿐이다")
-    stats = {"toc_links": toc_links}
-    if is_spec:
-        missing_h2 = [h for h in H2_FIXED if f">{html.escape(h)}</a>" not in (toc.group(0) if toc else "")]
-        if missing_h2:
-            errors.append(f"목차에 고정 H2가 빠졌다: {missing_h2}")
-        sec = sections(md_text)
-        dec_key = next((k for k in sec if k.startswith("설계 및 계획 > ") and k.endswith("결정 필요")), None)
-        if dec_key:
-            rows = [l for l in sec[dec_key].splitlines() if re.match(r"^\|\s*\d+\s*\|", l)]
-            details = len(re.findall(r'<tr class="decide-detail"', page))
-            buttons = len(re.findall(r'class="detail-btn"', page))
-            stats.update({"decision_rows": len(rows), "detail_rows": details})
-            banner = page.find('<a class="decide-banner"')
-            if banner < 0:
-                errors.append("결정 필요 배너가 없다")
-            elif not (page.find('<nav class="toc"') < banner < page.find('<article class="doc">')):
-                errors.append("결정 필요 배너가 목차와 본문 사이에 있지 않다")
-            if "decide-table" not in page.split("</style>", 1)[-1]:
-                errors.append("결정 필요 표가 강조 표(decide-table)로 렌더되지 않았다")
-            if details != len(rows) or buttons != len(rows):
-                errors.append(f"결정 {len(rows)}건 중 상세 보기 행 {details}개, 버튼 {buttons}개다(항목마다 <details><summary>N. ...</summary> 필요)")
-            if details and "detail-btn" not in page.split("<script>", 1)[-1]:
-                errors.append("상세 보기 토글 스크립트가 없다")
-            if any("| 필수 |" in l for l in rows) and 'chip red">필수<' not in page:
-                errors.append("필수 칩이 렌더되지 않았다")
-    return {"ok": not errors, "errors": errors, "stats": stats}
+    if is_spec and re.search(r"\(미정", md_text) and '<div class="decide-banner"' not in page:
+        warnings.append("본문에 미정이 있는데 미정 배너가 없다")
+    return {"warnings": warnings, "stats": {"toc_links": toc_links}}
 
 
 # ---------------------------------------------------------------- snapshot / diff
 
 def cmd_snapshot(a) -> int:
+    """리뷰한 버전을 고정한다. 리뷰어의 직전 수정 검증이 이 파일에 기대므로 이미 있는 파일은 덮어쓰지 않는다."""
     run = run_path(a.run_dir)
-    if a.plan:
-        dest = run / "history" / f"plan-v{a.round}.md"
-        shutil.copyfile(run / "plan.md", dest)
+    if a.draft:
+        dest = run / "history" / f"draft-{dt.datetime.now().strftime('%Y%m%d-%H%M%S')}.md"
+        src = run / "spec.md"
+    elif a.round is None:
+        sys.exit("--round N 또는 --draft가 필요하다")
+    elif a.plan:
+        dest, src = run / "history" / f"plan-v{a.round}.md", run / "plan.md"
     else:
-        dest = run / "history" / f"spec-r{a.round}.md"
-        shutil.copyfile(run / "spec.md", dest)
+        dest, src = run / "history" / f"spec-r{a.round}.md", run / "spec.md"
+    if dest.exists():
+        sys.exit(f"이미 있다: {dest}\n이 라운드는 이미 고정됐다. 새 리뷰면 다음 라운드 번호를, 리뷰와 무관한 보관이면 --draft를 쓴다")
+    shutil.copyfile(src, dest)
     print(dest)
     return 0
 
 
 def cmd_diff(a) -> int:
+    """history/spec-r(N-1).md 대비 바뀐 섹션을 출력한다. 현재 흐름에서 쓰지 않음(재게시한 Artifact로 전체를 본다)."""
     run = run_path(a.run_dir)
     prev = run / "history" / f"spec-r{a.round - 1}.md"
     if not prev.exists():
         sys.exit(f"{prev.name} not found")
     old, new = sections(prev.read_text(encoding="utf-8")), sections((run / "spec.md").read_text(encoding="utf-8"))
     changed = [k for k in new if old.get(k) != new[k] and " > " in k or (k not in old)]
-    # H2 단위 변경은 H3가 없는 H2(예상 질문 정리, 마일스톤 등)만 따로 본다
+    # H2 단위 변경은 H3가 없는 H2(예상 질문, 마일스톤 등)만 따로 본다
     for k in new:
         if " > " not in k and not any(x.startswith(k + " > ") for x in new) and old.get(k) != new[k] and k not in changed:
             changed.append(k)
@@ -509,15 +418,26 @@ def cmd_diff(a) -> int:
 
 # ---------------------------------------------------------------- reviews
 
-def adjudicated_ids(run: Path) -> dict[str, set[str]]:
-    res: dict[str, set[str]] = {"수용": set(), "기각": set(), "보류": set()}
+def adjudication_rows(run: Path) -> dict[str, tuple[str, str, str]]:
+    """adjudication.md의 `id | 판정 | 근거 | 반영 위치` 줄을 id → (판정, 근거, 반영 위치)로 읽는다."""
+    rows = {}
     adj = run / "adjudication.md"
     if adj.exists():
         for line in adj.read_text(encoding="utf-8").splitlines():
-            m = re.match(r"^\s*-?\s*`?([\w-]+-r\d+-\d+)`?\s*\|\s*(수용|기각|보류)", line)
+            m = ADJ_ROW_RE.match(line)
             if m:
-                res[m.group(2)].add(m.group(1))
-    return res
+                rows[m.group(1)] = (m.group(2), (m.group(3) or "").strip(), (m.group(4) or "").strip())
+    return rows
+
+
+def issue_status(issue_id: str, rows: dict[str, tuple[str, str, str]]) -> str:
+    """판정과 반영 여부로 처리 상태를 정한다. 수용은 반영 위치가 채워져야 반영으로 본다."""
+    if issue_id not in rows:
+        return UNDECIDED
+    verdict, _, applied_at = rows[issue_id]
+    if verdict == "수용":
+        return APPLIED if applied_at and applied_at != "미반영" else ACCEPTED_UNAPPLIED
+    return ON_HOLD if verdict == "보류" else REJECTED
 
 
 def cross_check_summary(run: Path, files: list[Path], stage: str, rnd: int) -> dict:
@@ -550,7 +470,7 @@ def cross_check_summary(run: Path, files: list[Path], stage: str, rnd: int) -> d
 
 
 def duplicate_candidates(files: list[Path]) -> list[list[str]]:
-    """서로 다른 리뷰어가 같은 섹션에서 같은 원문·문제를 짚은 지적 쌍(판정을 한 번에 하기 위한 후보)."""
+    """서로 다른 리뷰어가 같은 섹션에서 같은 원문·문제를 짚은 지적 쌍. 현재 흐름에서 쓰지 않음(판정은 지적마다 직접 한다)."""
     items = []
     for f in files:
         try:
@@ -572,9 +492,9 @@ def cmd_reviews(a) -> int:
     files = sorted((run / "reviews").glob(f"*-{a.stage}-r{a.round}.json"))
     if not files:
         sys.exit(f"no reviews/*-{a.stage}-r{a.round}.json")
-    adj = adjudicated_ids(run)
-    decided = set().union(*adj.values())
+    rows = adjudication_rows(run)
     table, undecided, questions = [], [], []
+    open_bm, on_hold_bm = [], []
     for f in files:
         reviewer = f.name.split("-", 1)[0]
         try:
@@ -590,39 +510,42 @@ def cmd_reviews(a) -> int:
         if changed:
             f.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
         counts = {s: 0 for s in SEVERITIES}
-        open_counts = {s: 0 for s in SEVERITIES}
+        by_status = {s: 0 for s in (APPLIED, ACCEPTED_UNAPPLIED, ON_HOLD, REJECTED, UNDECIDED)}
         for it in data.get("issues", []):
             sev = it.get("severity", "minor")
+            status = issue_status(it["id"], rows)
             counts[sev] = counts.get(sev, 0) + 1
-            if it["id"] not in adj["기각"] | adj["보류"]:
-                open_counts[sev] = open_counts.get(sev, 0) + 1
-            if it["id"] not in decided:
+            by_status[status] += 1
+            if status == UNDECIDED:
                 undecided.append(it["id"])
+            if sev in ("blocker", "major"):
+                if status in UNRESOLVED:
+                    open_bm.append(it["id"])
+                elif status == ON_HOLD:
+                    on_hold_bm.append(it["id"])
         questions += data.get("expected_questions", [])
         table.append({"reviewer": reviewer, "verdict": data.get("verdict"), "counts": counts,
-                      "open_after_adjudication": open_counts, "summary": data.get("summary", "")})
-    open_bm = sum(r.get("open_after_adjudication", {}).get("blocker", 0) + r.get("open_after_adjudication", {}).get("major", 0)
-                  for r in table)
+                      "by_status": by_status, "summary": data.get("summary", "")})
+    if a.stage == "spec":
+        record_review_round(run, a.round)
     out({"stage": a.stage, "round": a.round, "reviewers": table, "undecided_ids": undecided,
-         "likely_duplicates": duplicate_candidates(files),
          "cross_check": cross_check_summary(run, files, a.stage, a.round),
-         "expected_questions": questions, "open_blocker_major": open_bm,
-         "converged": open_bm == 0 and not any("error" in r for r in table)})
+         "expected_questions": questions,
+         "unresolved_blocker_major": open_bm, "on_hold_blocker_major": on_hold_bm,
+         "converged": not open_bm and not any("error" in r for r in table)})
     return 0
 
 
+def record_review_round(run: Path, rnd: int) -> None:
+    """render의 --round 기본값이 되도록 마지막으로 집계한 스펙 리뷰 라운드를 run.json에 남긴다."""
+    meta_path = run / "run.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    if rnd > int(meta.get("review_round", 0)):
+        meta["review_round"] = rnd
+        meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 # ---------------------------------------------------------------- briefing
-
-def adjudication_rows(run: Path) -> dict[str, tuple[str, str]]:
-    rows = {}
-    adj = run / "adjudication.md"
-    if adj.exists():
-        for line in adj.read_text(encoding="utf-8").splitlines():
-            m = re.match(r"^\s*-?\s*`?([\w-]+-r\d+-\d+)`?\s*\|\s*(수용|기각|보류)\s*\|\s*(.*)$", line)
-            if m:
-                rows[m.group(1)] = (m.group(2), m.group(3).strip())
-    return rows
-
 
 def section_changes(old_text: str, new_text: str) -> list[str]:
     import difflib  # noqa: PLC0415
@@ -644,6 +567,7 @@ def section_changes(old_text: str, new_text: str) -> list[str]:
 
 
 def cmd_briefing(a) -> int:
+    """리뷰 흐름 브리핑(briefing.md) 골격을 만든다. 현재 흐름에서 쓰지 않음."""
     run = run_path(a.run_dir)
     meta = json.loads((run / "run.json").read_text(encoding="utf-8"))
     adj = adjudication_rows(run)
@@ -685,7 +609,7 @@ def cmd_briefing(a) -> int:
                 lines.append(f"| {reviewer} | {data.get('verdict', '')} | {c['blocker']} | {c['major']} | {c['minor']} | "
                              f"{d['수용']} | {d['기각']} | {d['보류']} |")
                 for i in issues:
-                    dec, why = adj.get(i.get("id", ""), ("미판정", ""))
+                    dec, why = adj.get(i.get("id", ""), ("미판정", "", ""))[:2]
                     prob = re.sub(r"\s+", " ", i.get("problem", ""))
                     if len(prob) > a.max_chars:
                         prob = prob[: a.max_chars] + "…"
@@ -719,16 +643,18 @@ def cmd_briefing(a) -> int:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("init"); s.add_argument("slug"); s.add_argument("--title", required=True)
-    s.add_argument("--max-rounds", type=int, default=3); s.set_defaults(func=cmd_init)
+    s = sub.add_parser("init"); s.add_argument("slug"); s.add_argument("--title", required=True); s.set_defaults(func=cmd_init)
     s = sub.add_parser("link-research"); s.add_argument("run_dir"); s.add_argument("research_run"); s.set_defaults(func=cmd_link_research)
     s = sub.add_parser("lint"); s.add_argument("run_dir"); s.set_defaults(func=cmd_lint)
-    s = sub.add_parser("render"); s.add_argument("run_dir"); s.add_argument("--round", type=int, default=0)
+    s = sub.add_parser("render"); s.add_argument("run_dir")
+    s.add_argument("--round", type=int, default=None, help="메타 줄에 보일 리뷰 라운드, 기본 run.json의 review_round")
     s.add_argument("--src", default="", help="run_dir 기준 원본(md), 기본 spec.md")
     s.add_argument("--out", default="", help="run_dir 기준 출력(html), 기본 spec.html")
     s.add_argument("--label", default="", help="메타 줄 맨 앞 칩(예: 초안)"); s.set_defaults(func=cmd_render)
-    s = sub.add_parser("snapshot"); s.add_argument("run_dir"); s.add_argument("--round", type=int, required=True)
-    s.add_argument("--plan", action="store_true", help="plan.md → history/plan-vN.md"); s.set_defaults(func=cmd_snapshot)
+    s = sub.add_parser("snapshot"); s.add_argument("run_dir"); s.add_argument("--round", type=int, default=None)
+    s.add_argument("--plan", action="store_true", help="plan.md → history/plan-vN.md")
+    s.add_argument("--draft", action="store_true", help="리뷰와 무관한 보관: spec.md → history/draft-<시각>.md")
+    s.set_defaults(func=cmd_snapshot)
     s = sub.add_parser("briefing"); s.add_argument("run_dir"); s.add_argument("--max-chars", type=int, default=260)
     s.add_argument("--keep-narrative", action="store_true", help="기존 briefing.md의 '## 요약' 절을 보존")
     s.set_defaults(func=cmd_briefing)

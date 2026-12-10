@@ -1,6 +1,6 @@
 ---
 name: notion:add-engineering-note
-description: Notion Engineering DB에 업무 노트를 만드는 스킬. grill-me 인터뷰와 tasks:tech-spec으로 내용을 확정해 템플릿에 저장하고, 연결된 Task의 문제·근본 원인·기대 가치를 노트에 맞춘다. 사용 시점: (1) 설계 대화 결과를 Notion에 정리, (2) 의사결정 문서화, (3) 기술 검토·이슈 분석 노트 작성. 트리거 키워드: "업무 노트", "engineering note", "eng-note", "노트 생성", "엔지니어링 노트 써줘", "노션에 정리해줘", "설계 내용 노션에".
+description: Notion Engineering DB에 업무 노트를 만드는 스킬. 사용자가 실행하는 /grill-me 인터뷰와 tasks:tech-spec으로 내용을 확정해 템플릿에 저장하고, 연결된 Task의 문제·근본 원인·기대 가치를 노트에 맞춘다. 사용 시점: (1) 설계 대화 결과를 Notion에 정리, (2) 의사결정 문서화, (3) 기술 검토·이슈 분석 노트 작성. 트리거 키워드: "업무 노트", "engineering note", "eng-note", "노트 생성", "엔지니어링 노트 써줘", "노션에 정리해줘", "설계 내용 노션에".
 model: sonnet
 allowed-tools:
   - Bash(python3 /Users/changhwan/.claude/skills/notion:add-engineering-note/scripts/notion-eng-note.py *)
@@ -13,7 +13,7 @@ allowed-tools:
 
 # Engineering Note Skill
 
-설계·의사결정 작업을 **인터뷰(grill-me) → 스펙 확정(tasks:tech-spec) → 노트 저장** 순서로 Engineering DB
+설계·의사결정 작업을 **인터뷰(사용자가 `/grill-me` 실행) → 스펙 확정(tasks:tech-spec) → 노트 저장** 순서로 Engineering DB
 업무 노트에 남긴다. 대화에서 나온 내용을 그대로 옮기지 않고, 인터뷰로 빈틈을 메우고 스펙 게이트로
 검증한 결과를 저장하는 것이 목적이다.
 
@@ -65,8 +65,6 @@ allowed-tools:
 ## 설계                 ← design
 ## 실행 기록            ← plan (### 실행 계획), history (### 진행 기록)
 ## 작업 결과            ← result
----
-## Task Review          ### 성과 측정 ← review_metrics / ### 성과 문장 (...) ← review_par / ### 성장 회고 (...) ← review_retro
 ```
 
 - 섹션 제목이 H2/H3이므로 섹션 내용에는 heading을 `###`만 쓴다(스크립트가 H3 기준으로 보정한다).
@@ -79,7 +77,7 @@ allowed-tools:
 
 ### Step 0: 연결할 Task 확정 + Task 본문 읽기
 
-- 대화에 Task 링크나 page_id가 있으면 그대로 쓴다. grill-me에서 넘어왔는데 Task가 없으면 묻지 않고 `tasks:capture`를
+- 대화에 Task 링크나 page_id가 있으면 그대로 쓴다. `/grill-me` 인터뷰를 마치고 넘어왔는데 Task가 없으면 묻지 않고 `tasks:capture`를
   인터뷰 결과와 함께 호출해 Task를 만든 뒤 그 page_id로 진행한다. 그 외에 Task가 없으면 "이 노트를 연결할 Task가 있나요?"라고 한 번 묻는다.
   연결할 Task가 없는데 실제 업무라면 `tasks:capture`로 먼저 Task를 만들고 이어간다. 순수 학습/정리 노트만
   Task 없이 만든다.
@@ -90,23 +88,29 @@ allowed-tools:
 python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py read-page --page-id "<task-page-id>"
 ```
 
-### Step 1: grill-me 인터뷰
+### Step 1: 인터뷰 (사용자가 `/grill-me` 실행)
 
-`grill-me`를 Skill 도구로 호출한다. args에 **eng-note 모드**임과 Task 본문 요약을 넘긴다.
+`grill-me`는 `disable-model-invocation: true`라 Skill 도구로 부를 수 없다. 사용자가 직접 실행하게 안내하고 이번 턴을 마친다.
 
-- 인터뷰 대상: 문제·근본 원인이 현상이 아니라 메커니즘인가, Before/After가 구체적인가, Goals/Non Goals의
-  경계가 분명한가, 설계 결정마다 이유와 기각한 대안이 있는가.
-- grill-me의 라운드 진행(frontier·추천 답·가벼운 합의 확인)과 탈출 경로를 그대로 따른다. 사용자가 "인터뷰 생략"을 명시하면 Step 2를
-  Quick mode로 진행한다(Claude가 스스로 생략하지 않는다).
-- 인터뷰 결과(확정된 결정, 해소된 Gap, 남은 Gap)는 Step 2의 입력이 된다.
-- grill-me에서 이 스킬로 넘어온 경우(args에 "grill-me 인터뷰 완료")는 인터뷰를 다시 하지 않고 Step 2로 간다.
+1. 아래 인터뷰 의제를 출력한다. `/grill-me`는 대화 맥락으로 인터뷰하므로, 의제가 대화에 있어야 질문에 반영된다.
+   이미 확정된 축은 "확정됨"으로 표시하고 뺀다.
+   - 문제·근본 원인: 현상이 아니라 본질인가(`~/.claude/docs/hypothesis-first.md` "문제"의 "현상과 문제 가르기", "문제 점검 질문")
+   - Before → After: 같은 축으로 대응되는가
+   - Goals / Key Result / Non Goals: Goals는 개선 뒤의 모습인가, 작업 유형에 맞는 칸(Key Result 또는 완료 기준)을 골랐는가, Key Result는 지표 하나·목표값 하나의 제목과 구체 기준을 갖췄는가, 범위 경계가 분명한가(구분 정본: `task:keyresult` 스킬)
+   - 설계 선택: 결정마다 이유와 기각한 대안이 있는가
+2. 한 줄로 안내한다: `위 의제로 /grill-me 를 실행해 주세요. 인터뷰가 끝나면 이어서 스펙 확정(Step 2)으로 갑니다.`
+   작업이 코드 레포 변경이고 용어집·ADR을 레포에 남기려면 `/grill-with-docs`를 함께 안내한다.
+3. 인터뷰가 끝나면(사용자가 합의를 확인하거나 "이어서"라고 하면) 같은 대화에서 Step 2로 간다. 인터뷰 결과(확정된 결정, 남은 미결)는 대화 맥락에서 정리해 Step 2의 입력으로 쓴다.
+
+- 사용자가 "인터뷰 생략"을 명시하면 인터뷰 없이 Step 2로 넘어가 tech-spec 1단계(배경 파악)부터 대화로 채운다(Claude가 스스로 생략하지 않는다).
+- 이미 `/grill-me` 인터뷰를 마치고 이 스킬을 부른 경우는 안내하지 않고 Step 2로 간다.
 
 ### Step 2: tasks:tech-spec으로 내용 확정
 
 `tasks:tech-spec`을 Skill 도구로 호출한다. args에 **eng-note 모드**, 연결할 Task page_id, Step 1 인터뷰 결과를 넘긴다.
 
-- tech-spec은 grill-me 결과를 Step 1 입력으로 쓴다(이미 확정된 내용은 다시 묻지 않는다).
-- 문제 검증 게이트(G1~G4, tech-spec Step 1-c), 계획 교차 리뷰(Step 2), lint와 codex·Claude 스펙 리뷰 루프(Step 5~6)를 그대로 거친다.
+- tech-spec은 Step 1 인터뷰 결과를 Step 1 입력으로 쓴다(이미 확정된 내용은 다시 묻지 않는다).
+- 문제 검증 게이트(G1~G4, tech-spec "2단계: 문제 정의"), 단계마다의 섹션 루프와 lint, codex·Claude 스펙 리뷰("6단계: 검토")를 그대로 거친다.
 - tech-spec은 Notion에 쓰지 않는다. 확정된 스펙을 tech-spec Step 7 "eng-note 모드의 매핑"으로 sections 키에 나눠 돌려주고, Notion 저장은 이 스킬의 Step 4가 한다.
 
 ### Step 3: sections.json 작성
@@ -116,20 +120,18 @@ tech-spec이 돌려준 내용을 sections 키별로 다듬는다. Tech Spec 섹�
 
 | sections 키 | 작성 기준 |
 |-------------|-----------|
-| `problem` | 관측된 사건이 아니라 그 사건을 가능하게 한 경계·장치·절차의 결함을 현재형으로 쓴다(판별: `tasks:capture` "현상을 빼고 문제를 쓴다") |
+| `problem` | 본질을 현재형으로 쓴다. 해결책이나 수단의 이름과 그 부재로 쓰지 않는다(정본: `~/.claude/docs/hypothesis-first.md` "문제"). Tech Spec을 거쳤으면 문제 정의의 본질과 드러나는 방식을 옮긴다 |
 | `root_cause` | 신호가 아니라 신호를 만든 메커니즘. 측정으로 확정한 원인만 사실로 쓰고, 확인하지 못했으면 `(원인 미확인)` 아래에 원인 후보(둘 이상 + 그 외)와 변별 증거를 적는다 |
-| `value` | 개선 후 사람·팀이 얻는 것(1~4 불릿) + `가설:` 해결 가설 한 문장 + `Key Result:` 한 줄 지표 제목 + 구체 기준 하위 불릿(`task:keyresult` 스킬). 라벨 형식은 `tasks:capture` "섹션별 작성 기준 > 기대 가치"와 같다 |
+| `value` | 개선 후 사람·팀이 얻는 것(1~4 불릿) + `가설:` 해결 가설 한 문장 + `Key Result:` 한 줄 지표 제목 + 구체 기준 하위 불릿, 상태 전환형·조사형이면 대신 `완료 기준:` 체크리스트(`task:keyresult` 스킬). 라벨 형식은 `tasks:capture` "섹션별 작성 기준 > 기대 가치"와 같다 |
 | `before` / `after` | 같은 축으로 대응되게 쓴다(Before의 각 항목에 After가 짝을 이룬다) |
 | `changes` | 변경 대상별 As-Is → To-Be. 설정 수준 diff는 코드 블록 |
 | `goals` | 아래 "Goals·Key Result·실행 계획 구분" |
-| `design`의 `### 검증 설계` | Key Result마다 필수 3항목(무엇으로 재는가, 그 측정이 신호를 잡는가와 기각한 방법, 언제 판정하는가)을 쓴다. 세부 케이스는 `plan`의 검증 도구 항목에 둔다 |
+| `design`의 `### 검증 설계` | Key Result마다(완료 기준을 쓴 노트는 확인 명령이 필요한 항목마다) 필수 3항목(무엇으로 재는가, 그 측정이 신호를 잡는가와 기각한 방법, 언제 판정하는가)을 쓴다. 세부 케이스는 `plan`의 검증 도구 항목에 둔다 |
 | `non_goals` | 이번엔 다루지 않는 것(오버엔지니어링 방지 경계), 비가역 변경이면 롤백 시나리오 |
-| `design` | tech-spec "설계 및 계획"의 H3 순서를 따른다: 미결정이 있으면 `### 결정 필요` 표를 첫 H3로, 주제별 H3마다 결정별 "가설 → 근거(리서치 주장 id·측정·코드) → 기각한 대안", 이어서 `### 고려해야할 것 및 검증 목록`, `### 검증 설계`, `### 예상 질문`. tech-spec의 `<details>` 토글은 노트 스크립트가 변환하지 않으므로 불릿(카테고리 > 질문 > 답)으로 펼친다. 다이어그램(Step 3-1) |
+| `design` | tech-spec "설계"의 H3 순서를 따른다: 주제별 H3마다 "어떻게 → 왜(근거) → 감수하는 것 → 버린 안 → 다시 볼 신호", 사용자가 고르지 않은 선택은 `(미정: ...)` 그대로, 이어서 `### 검증 설계`(구현의 검증), `### 예상 질문`. tech-spec의 `<details>` 토글(근거와 고민)은 노트 스크립트가 변환하지 않으므로 불릿(R/Q 항목 > 내용)으로 펼친다. 다이어그램(Step 3-1) |
 | `plan` | 아래 "실행 계획 작성 기준" |
 | `history` | 생성 시점엔 보통 비운다. 이후 `append-content --section "실행 기록"`으로 날짜별 누적 |
 | `result` | 완료 후 채운다. 성공 기준 대비 측정값 |
-| `review_metrics` / `review_par` / `review_retro` | `task:review` 출력 구조. PAR은 대표 PAR / 이력서 bullet(명사형 종결) / 성과평가용 확장형 3종 모두 |
-| `review` | 편의 키. `### 성과 측정` / `### ...성과 문장` / `### 성장 회고` 하위 heading으로 쓰면 스크립트가 위 세 섹션에 나눠 넣는다. `review_*`와 함께 쓰지 않는다 |
 
 #### Goals·Key Result·실행 계획 구분
 
@@ -191,10 +193,14 @@ python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py upda
 - Task 연결: {있음(page_id) | 없음}
 - Task 동기화: {문제/근본 원인/기대 가치 교체 | 생략(이유)}
 - 템플릿: {적용 | 미적용(template_error) → 같은 구조로 대체 생성}
-- 인터뷰: {grill-me 결정 N개, 남은 Gap M개 | 사용자 요청으로 생략}
+- 인터뷰: {/grill-me 결정 N개, 남은 미결 M개 | 사용자 요청으로 생략}
 - 설계 다이어그램: {N개 (도구명) | 생략 (이유)}
 - URL: {url}
+
+작업을 마치면 /task:review로 성과 측정, PAR, 성장 회고를 남겨 두세요(개인 Task 본문에 저장됩니다).
 ```
+
+- 마지막 회고 권장 문구는 생략하지 않는다. 회고는 업무 노트가 아니라 개인 Task 본문에 남긴다.
 
 ### Step 6: 검증
 
@@ -205,7 +211,7 @@ python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py upda
 
 ---
 
-## 생성 이후 갱신 (진행 기록 / 작업 결과 / Task Review)
+## 생성 이후 갱신 (진행 기록 / 작업 결과)
 
 생성 시점에 비워 둔 섹션은 작업이 진행되거나 끝날 때 `append-content --section`으로 해당 섹션 끝에 붙인다.
 페이지 끝이 아니라 섹션 안에 들어가므로 템플릿 구조가 유지된다.
@@ -216,12 +222,13 @@ python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py appe
   --page-id "<노트 page_id>" --section "실행 기록" \
   --content "- 2026-07-07: canary 배포 완료, AnalysisRun 통과"
 
-# 작업 결과 / Task Review 하위 섹션
+# 작업 결과
 python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py append-content \
   --page-id "<노트 page_id>" --section "작업 결과" --content "- ..."
 ```
 
-- `--section`은 heading 텍스트다. 정확히 일치하는 heading이 없으면 접두어로 찾으므로 괄호 설명은 생략해도 된다(`성장 회고`).
+- `--section`은 heading 텍스트다. 정확히 일치하는 heading이 없으면 접두어로 찾는다.
+- 성과 측정, PAR·이력서 문장, 성장 회고는 업무 노트에 쓰지 않는다. 작업 회고나 완료 때 `task:review`로 쓰고 개인 Task 본문에 남긴다.
 - 실행 계획 체크박스를 대신 체크하지 않는다(본문 덮어쓰기 위험). 진행 상황은 진행 기록에 남긴다.
 
 ---

@@ -18,7 +18,6 @@ sections.json 키 (값은 마크다운, 없는 키는 템플릿의 빈 칸으로
   "design",                                  # 설계 (선택 이유·대안·다이어그램 포함)
   "plan", "history",                         # 실행 기록 (### 실행 계획 체크박스 / ### 진행 기록)
   "result",                                  # 작업 결과
-  "review_metrics", "review_par", "review_retro"   # Task Review 하위 3개
 }
 
 섹션 제목이 H2/H3로 깔려 있으므로 섹션 내용의 heading은 ###만 쓴다.
@@ -58,7 +57,7 @@ TASK_DB_RELATION_PROPERTY = "Working Note"
 # 스크립트는 아래 heading 이름으로 채울 자리를 찾는다. 전체 너비 같은 페이지 설정도 템플릿에서 이어진다
 # (Notion API로는 너비를 설정할 수 없다).
 NOTE_TEMPLATE_ID = "3e864745-3170-803d-a912-e4ee9c81b16f"
-# (sections 키, 템플릿 heading, 접두어 매칭 여부). 접두어 매칭은 괄호 설명이 바뀌기 쉬운 Task Review 하위 heading용.
+# (sections 키, 템플릿 heading, 접두어 매칭 여부). 접두어 매칭은 괄호 설명이 바뀌기 쉬운 heading용.
 SECTION_HEADINGS = [
     ("problem", "문제", False),
     ("root_cause", "근본 원인", False),
@@ -70,18 +69,12 @@ SECTION_HEADINGS = [
     ("non_goals", "Non Goals", False),
     ("design", "설계", False),
     ("result", "작업 결과", False),
-    ("review_metrics", "성과 측정", True),
-    ("review_par", "성과 문장", True),
-    ("review_retro", "성장 회고", True),
 ]
 RUN_LOG_HEADING = "실행 기록"
 PLAN_SUBHEADING = "실행 계획"
 HISTORY_SUBHEADING = "진행 기록"
-# review: task:review 출력처럼 "### 성과 측정 / ### ...성과 문장 / ### 성장 회고"를 한 문자열로
-# 받는 편의 키. 하위 heading으로 나눠 review_* 세 섹션에 넣는다(REVIEW_SPLIT_RULES).
-SECTION_KEYS = [key for key, _, _ in SECTION_HEADINGS] + ["plan", "history", "review"]
-REVIEW_SPLIT_RULES = [("성과 측정", "review_metrics"), ("성과 문장", "review_par"),
-                      ("PAAR", "review_par"), ("PAR", "review_par"), ("성장 회고", "review_retro")]
+# 성과 측정·PAR·회고(task:review 결과)는 업무 노트에 넣지 않는다. 개인 Task 본문에 따로 남긴다.
+SECTION_KEYS = [key for key, _, _ in SECTION_HEADINGS] + ["plan", "history"]
 TEMPLATE_APPLY_TIMEOUT_SEC = 30
 # 템플릿 본문이 들어온 뒤 heading이 다 보이기를 기다리는 시간. 넘기면 템플릿 본문이 우리 구조와 다르다고 본다.
 TEMPLATE_SETTLE_SEC = 5
@@ -477,11 +470,6 @@ def build_section_blocks(sections):
         content = (sections.get(key) or "").strip()
         return normalize_subsection_headings(md_to_blocks(content)) if content else []
 
-    if (sections.get("review") or "").strip():
-        if any(sections.get(k) for k in ("review_metrics", "review_par", "review_retro")):
-            raise ValueError("review와 review_* 키를 함께 쓸 수 없습니다")
-        sections = {**sections, **split_review(sections["review"])}
-
     filled = {}
     for key, heading, _prefix in SECTION_HEADINGS:
         blocks = parsed(key)
@@ -499,28 +487,6 @@ def build_section_blocks(sections):
     return filled
 
 
-def split_review(markdown):
-    """review 마크다운을 하위 heading(### 성과 측정 등) 기준으로 review_* 키별 마크다운으로 나눈다.
-
-    heading 줄 자체는 버린다(템플릿에 같은 heading이 이미 있다). 규칙에 없는 heading이나 heading 앞의
-    본문이 있으면 어디에 넣을지 알 수 없으므로 페이지를 만들기 전에 실패시킨다.
-    """
-    split, current = {}, None
-    for line in markdown.strip().split("\n"):
-        match = re.match(r"^#{1,3}\s+(.+?)\s*$", line)
-        if match:
-            title = match.group(1)
-            current = next((key for prefix, key in REVIEW_SPLIT_RULES if title.startswith(prefix)), None)
-            if current is None:
-                raise ValueError(f"review의 하위 heading을 Task Review 섹션에 매핑할 수 없습니다: {title}")
-            split.setdefault(current, [])
-            continue
-        if current is None:
-            if line.strip():
-                raise ValueError("review는 '### 성과 측정' 같은 하위 heading으로 시작해야 합니다")
-            continue
-        split[current].append(line)
-    return {key: "\n".join(lines).strip() for key, lines in split.items()}
 
 
 def make_fallback_blocks(filled):
@@ -557,11 +523,6 @@ def make_fallback_blocks(filled):
         *section(2, headings["design"]),
         *section(2, RUN_LOG_HEADING),
         *section(2, headings["result"]),
-        {"type": "divider", "divider": {}},
-        _h(2, "Task Review"),
-        *section(3, headings["review_metrics"]),
-        *section(3, headings["review_par"]),
-        *section(3, headings["review_retro"]),
     ]
 
 

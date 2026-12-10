@@ -2,13 +2,14 @@
 """codex CLI로 1차 계획(plan)과 Tech Spec(spec)을 리뷰한다.
 
   codex_review.py plan <run_dir> --round N [--no-search]
-  codex_review.py spec <run_dir> --round N [--no-search]
+  codex_review.py spec <run_dir> --round N [--no-search] [--spec-type 인프라] [--ts-stage "조사 중"] [--scope "설계"]
   codex_review.py spec <run_dir> --round N --xcheck   # Claude 리뷰어의 blocker·major 지적이 타당한지 교차 검증
 
 - 결과: <run_dir>/reviews/codex-<stage>-r<N>.json (assets/review.schema.json 형식), 로그는 같은 이름 .log
 - subprocess로 codex 바이너리를 직접 실행해 셸 alias(--dangerously-bypass-...)를 거치지 않는다
 - 항상 `-s read-only --ephemeral`, 기본으로 `--search`를 켠다(사실 확인용)
 - codex에는 파일 경로만 주고, Claude의 판단·기대 결론은 주지 않는다(블라인드)
+- 스펙 유형, 트러블슈팅 단계, 리뷰 범위는 프롬프트의 {spec_type}, {ts_stage}, {scope}로 치환한다
 
 stdlib only.
 """
@@ -36,6 +37,9 @@ def main() -> int:
     p.add_argument("--timeout", type=int, default=1500, help="codex 호출 제한(초)")
     p.add_argument("--model", default="gpt-6.1-sol", help="codex 모델(빈 값이면 ~/.codex/config.toml의 model)")
     p.add_argument("--xcheck", action="store_true", help="리뷰 대신 Claude 리뷰어 지적의 타당성을 교차 검증한다")
+    p.add_argument("--spec-type", default="미지정", help="인프라 / 트러블슈팅 / 기능 개발")
+    p.add_argument("--ts-stage", default="해당 없음", help="트러블슈팅 단계: 조사 중 / 해결 설계 중 / 적용 완료")
+    p.add_argument("--scope", default="전체", help="리뷰 범위: 전체 또는 H2·H3 이름(쉼표로 구분)")
     a = p.parse_args()
 
     run = Path(a.run_dir).expanduser().resolve()
@@ -61,7 +65,8 @@ def main() -> int:
         schema = ASSETS / "review.schema.json"
         outp = run / "reviews" / f"codex-{a.stage}-r{a.round}.json"
     prompt = prompt if a.xcheck else (ASSETS / f"codex-{a.stage}-review-prompt.md").read_text(encoding="utf-8")
-    prompt = prompt.replace("{round}", str(a.round)).replace("{prev}", str(a.round - 1))
+    prompt = (prompt.replace("{round}", str(a.round)).replace("{prev}", str(a.round - 1))
+              .replace("{spec_type}", a.spec_type).replace("{ts_stage}", a.ts_stage).replace("{scope}", a.scope))
     if a.round < 2:  # 첫 라운드에는 직전 수정 검증 문단을 뺀다
         prompt = re.sub(r"\nRound 2 and later:.*?\n(?=\n)", "\n", prompt, flags=re.S)
     log = outp.with_suffix(".log")
