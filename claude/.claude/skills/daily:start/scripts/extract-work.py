@@ -26,9 +26,14 @@
         "started_at": "<첫 엔트리 시각, KST ISO8601(+09:00) | null>",
         "ended_at": "<마지막 엔트리 시각, KST ISO8601(+09:00) | null>",
         "message_count": <의미 있는 사용자 메시지 수>,
-        "last_assistant": "<마지막 assistant 텍스트 앞 300자 | null>"
+        "last_assistant": "<마지막 assistant 텍스트 앞 300자 | null>",
+        "active_minutes": <그 날짜의 활동 시간(분). 갈라진 세션의 복사분은 먼저 시작한 세션에만 센다>
       }
-    ]
+    ],
+    "activity": {
+      "total_minutes": <by_cwd 합>,
+      "by_cwd": [{"cwd", "active_minutes", "share_pct", "sessions", "active_days", "first_active_date"}]
+    }
   }
 
 project, file, user_messages는 handoff:pause 등 다른 스킬이 기대하는 기존 필드다.
@@ -48,6 +53,10 @@ PROJECTS_DIR = Path.home() / ".claude" / "projects"
 DISPLAY_TZ = ZoneInfo("Asia/Seoul")
 
 MESSAGE_EXCERPT_CHARS = 300
+
+# 엔트리 사이가 이보다 길면 자리를 비운 것으로 보고 이 값까지만 활동 시간에 더한다.
+# 시작~종료 시각 차이는 밤새 열어 둔 세션에서 20시간을 넘겨 투입량으로 쓸 수 없다
+ACTIVE_GAP_CAP_SECONDS = 300
 
 # 필터링할 짧거나 무의미한 패턴
 SKIP_PATTERNS = [
@@ -144,6 +153,7 @@ def summarize_session(jsonl_path: Path) -> dict:
     first_ts = None
     last_ts = None
     last_assistant = None
+    activity_ts: list[str] = []
 
     try:
         with open(jsonl_path, encoding="utf-8") as f:
@@ -176,6 +186,9 @@ def summarize_session(jsonl_path: Path) -> dict:
                 if entry.get("isSidechain"):
                     continue
 
+                if ts:
+                    activity_ts.append(ts)
+
                 texts = message_texts(entry)
                 if entry_type == "user":
                     for text in texts:
@@ -199,7 +212,71 @@ def summarize_session(jsonl_path: Path) -> dict:
         "message_count": len(user_messages),
         "last_assistant": last_assistant,
         "message_dates": message_dates,
+        "activity_ts": activity_ts,
     }
+
+
+def parse_ts(ts: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(DISPLAY_TZ)
+    except ValueError:
+        return None
+
+
+def active_minutes(times: list[datetime]) -> int:
+    """엔트리 간격을 ACTIVE_GAP_CAP_SECONDS로 잘라 더한 활동 시간(분)"""
+    ordered = sorted(times)
+    seconds = sum(
+        min((b - a).total_seconds(), ACTIVE_GAP_CAP_SECONDS)
+        for a, b in zip(ordered, ordered[1:])
+    )
+    return round(seconds / 60)
+
+
+def measure_activity(sessions: list[dict], target: date) -> dict:
+    """세션마다 target 날짜의 활동 시간을 붙이고, 작업 디렉터리별 합계를 돌려준다.
+
+    갈라진(fork) 세션은 앞 대화를 같은 timestamp로 복사해 갖고 있다. 같은 timestamp는
+    먼저 시작한 세션 하나에만 세어, 세션 값을 더해도 복사분이 두 번 들어가지 않게 한다.
+    작업 디렉터리 값은 그 디렉터리 세션들의 timestamp를 합쳐 다시 잰 값이라, 동시에 돌린
+    세션이 있으면 세션 값의 합보다 작다.
+    """
+    seen: set[str] = set()
+    by_cwd: dict[str, dict] = {}
+
+    for session in sessions:
+        own: list[datetime] = []
+        group = by_cwd.setdefault(
+            session["cwd"] or "", {"times": [], "days": set(), "sessions": 0}
+        )
+        group["sessions"] += 1
+        for ts in session.pop("activity_ts"):
+            parsed = parse_ts(ts)
+            if parsed is None or parsed.date() > target:
+                continue
+            group["days"].add(parsed.date())
+            if parsed.date() != target or ts in seen:
+                continue
+            seen.add(ts)
+            own.append(parsed)
+        group["times"].extend(own)
+        session["active_minutes"] = active_minutes(own)
+
+    rows = [
+        {
+            "cwd": cwd or None,
+            "active_minutes": active_minutes(group["times"]),
+            "sessions": group["sessions"],
+            "active_days": len(group["days"]),
+            "first_active_date": min(group["days"]).isoformat() if group["days"] else None,
+        }
+        for cwd, group in by_cwd.items()
+    ]
+    total = sum(row["active_minutes"] for row in rows)
+    for row in rows:
+        row["share_pct"] = round(row["active_minutes"] * 100 / total) if total else 0
+    rows.sort(key=lambda row: row["active_minutes"], reverse=True)
+    return {"total_minutes": total, "gap_cap_seconds": ACTIVE_GAP_CAP_SECONDS, "by_cwd": rows}
 
 
 def limit_to_activity(summary: dict, target: date) -> dict:
@@ -272,10 +349,12 @@ def main():
             })
 
     sessions.sort(key=lambda s: s["started_at"] or "")
+    activity = measure_activity(sessions, target_date)
 
     result = {
         "date": target_date.isoformat(),
         "sessions": sessions,
+        "activity": activity,
     }
 
     print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -26,7 +26,8 @@ allowed-tools:
    ```
    - 어제 메시지가 있는 세션이다. 자정을 넘겨 이어진 세션도 들어온다. `user_messages`는 어제 것만, `later_messages`는 그 뒤(오늘 새벽·아침) 메시지, `last_assistant`·`ended_at`은 지금까지의 마지막 값이다
    - `later_messages`가 있거나 `ended_at`이 오늘이면 `stopped_at`·`next_action`은 어제 끝이 아니라 마지막 발화 기준으로 쓴다. 타임라인의 `end`는 어제 24:00으로 자르고 `evidence`에 "오늘 HH:MM까지 이어짐"을 적는다
-   - 세션마다 `title`, `cwd`, `started_at`·`ended_at`(이미 KST, `+09:00`), `user_messages`, `last_assistant`가 있다
+   - 세션마다 `title`, `cwd`, `started_at`·`ended_at`(이미 KST, `+09:00`), `user_messages`, `last_assistant`, `active_minutes`가 있다
+   - `active_minutes`는 어제 그 세션에 실제로 쓴 시간(분)이다. 엔트리 간격을 5분으로 잘라 더한 값이라 밤새 열어 둔 세션도 부풀지 않는다. 출력 끝의 `activity.by_cwd[]`에는 작업 디렉터리별 `active_minutes`, `share_pct`(어제 전체 대비 %), `active_days`(그 디렉터리에서 일한 날 수), `first_active_date`가 있다
    - 세션이 직전 근무일보다 앞날에 시작했으면 `start`를 `{prev_workday}` 00:00으로 자르고 `evidence`에 시작일을 적는다. 타임라인은 하루 단위로 그린다
 2. **어제 손댄 내 PR**
    ```bash
@@ -52,6 +53,12 @@ allowed-tools:
 - 세션 하나에 주제가 둘이면 나눠도 된다. 메시지 2개 이하의 짧은 질문 세션(용어 확인, 명령 질문)은 스레드로 만들지 않고 `minor_sessions` 수로만 센다
 - 스레드 제목은 작업 대상과 목적이 보이게 쓴다 (예: "pgbouncer-lab: Aurora 앞 PgBouncer 검증")
 - 세션·PR로 만든 스레드는 `source: "session"`이다
+- **투입량** (스크립트 값을 옮기기만 하고 추정하지 않는다)
+  - `active_minutes`: 스레드에 넣은 세션의 `active_minutes` 합. 단, 그 세션들이 속한 작업 디렉터리의 `activity.by_cwd[].active_minutes` 합을 넘으면 그 합으로 낮춘다(같은 디렉터리에서 세션을 동시에 돌린 시간이 두 번 세어진 경우)
+  - `active_share_pct`: `active_minutes` × 100 ÷ `activity.total_minutes`, 반올림
+  - `active_days`: 스레드 세션이 속한 작업 디렉터리의 `active_days` 중 가장 큰 값. 한 디렉터리의 세션을 여러 스레드로 나눴으면 각 스레드의 세션 `started_at` 날짜부터 어제까지로 센다
+  - 세션이 없는 스레드(`tomorrow_pr`)는 `active_minutes: 0`, `active_share_pct: 0`, `active_days: 0`이다
+  - `threads`는 `active_minutes`가 큰 순서로 쓴다
 - **Tomorrow PR 묶기** (수집 4번 결과, 세션 스레드를 다 만든 뒤에 한다)
   - 어떤 스레드의 `prs`에 같은 PR이 이미 있으면 새로 만들지 않고 그 스레드에 `tomorrow_ref`(Tomorrow 항목 글)만 붙인다
   - 없으면 새 스레드를 만든다: `source: "tomorrow_pr"`, `tomorrow_ref`와 `title`은 Tomorrow 항목 글, `sessions: []`, `cwd: null`, `prs`에 조회한 PR(`at`은 머지 시각, 없으면 갱신 시각을 KST로. 어제 날짜가 아니면 `MM-DD HH:MM`), `resume`은 PR URL
@@ -100,6 +107,7 @@ totals:
   prs_merged: <어제 merged PR 수>
   prs_open: <열린 내 PR 수>
   tomorrow_pr_threads: <Tomorrow PR로 새로 만든 스레드 수>
+  active_minutes: <activity.total_minutes>
 threads:
   - id: "t1"
     project: "<레포 또는 프로젝트>"
@@ -112,6 +120,9 @@ threads:
     resume: "<PR URL 또는 claude --resume 명령 | null>"
     done_when: "<완료 조건 | null>"
     follow_up: "<완료 후 남은 후속 | null>"
+    active_minutes: <어제 활동 시간(분)>
+    active_share_pct: <어제 전체 활동 시간 대비 %>
+    active_days: <이 작업에 일한 날 수>
     sessions: [{start: "HH:MM", end: "HH:MM", session_id: "<id>"}]
     prs: [{number: <n>, repo: "<owner/name>", title: "<제목>", state: "merged | open | closed", url: "<url>", at: "HH:MM"}]
     evidence: "<판정 근거 한 줄>"

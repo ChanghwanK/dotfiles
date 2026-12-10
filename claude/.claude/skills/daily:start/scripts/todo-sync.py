@@ -93,6 +93,8 @@ def build_plan(day, todos, tasks):
     decided = []
     for link in day.get("links", []):
         key, block = ticktick_key(link), bare_id(link["block_id"])
+        if link.get("dropped"):  # TickTick에서 지워 일지에서도 뺀 짝. 다시 보이지 않는다
+            continue
         if key not in states or block not in index_of:
             side = "ticktick" if key not in states else "notion"
             plan["missing"].append(dict(link, missing_in=side))
@@ -172,6 +174,44 @@ def record_states(day, todos, tasks, declined):
     return dict(day, links=links)
 
 
+def linked_tasks(ledger, since, dropped):
+    """since(YYYY-MM-DD) 이후 일지와 짝이 된 TickTick 할 일을 할 일 단위로 모은다.
+
+    dropped=False: 아직 지운 것으로 적지 않은 할 일(TickTick에서 사라졌는지 호출자가 확인할 대상).
+    dropped=True: 지운 것으로 적은 할 일(하루 시작이 같은 일을 다시 만들지 않게 본다).
+    blocks는 날짜별 일지 블록, titles는 주제와 하위 할 일 글이다(짝이 없는 날의 일지에서 같은 글을 찾는 데 쓴다)."""
+    out = {}
+    for date, day in sorted(ledger.get("days", {}).items()):
+        if date < since:
+            continue
+        for l in day.get("links", []):
+            if bool(l.get("dropped")) != dropped:
+                continue
+            e = out.setdefault(l["ticktick_id"], {"ticktick_id": l["ticktick_id"], "project_id": l.get("project_id"),
+                                                  "dropped": l.get("dropped"), "topic": None, "titles": [], "blocks": []})
+            if not l.get("item_id"):
+                e["topic"] = l.get("title")
+            if l.get("title") and l["title"] not in e["titles"]:
+                e["titles"].append(l["title"])
+            e["blocks"].append({"date": date, "block_id": l["block_id"], "item_id": l.get("item_id")})
+    return list(out.values())
+
+
+def drop_tasks(ledger, task_ids, today):
+    """TickTick에서 지운 할 일의 짝 전부(모든 날짜)에 dropped 날짜를 적는다. 고친 짝 수를 돌려준다."""
+    ids, known, count = set(task_ids), set(), 0
+    for day in ledger.get("days", {}).values():
+        for l in day.get("links", []):
+            if l["ticktick_id"] in ids:
+                known.add(l["ticktick_id"])
+                if not l.get("dropped"):
+                    l["dropped"] = today
+                    count += 1
+    if ids - known:
+        raise ValueError(f"원장에 짝이 없는 ticktick_id: {sorted(ids - known)}")
+    return count
+
+
 def load_ledger(path):
     return json.loads(path.read_text()) if path.exists() else {"days": {}}
 
@@ -206,9 +246,29 @@ def main():
     p.add_argument("--pairs", default="[]", help='[{"block_id","ticktick_id","item_id"?,"project_id","title"}]')
     p.add_argument("--ignore", default="[]", help="일지에 남기지 않기로 한 ticktick_id 배열")
     p.add_argument("--replace", action="store_true", help="같은 블록·할 일의 기존 짝을 새 짝으로 바꾼다")
+    p = sub.add_parser("linked", help="최근 일지와 짝이 된 TickTick 할 일(지운 것으로 적지 않은 것)")
+    p.add_argument("--since", required=True, help="이 일지 날짜(YYYY-MM-DD)부터")
+    p = sub.add_parser("dropped", help="최근 일지에서 지운 것으로 적은 할 일")
+    p.add_argument("--since", required=True, help="이 일지 날짜(YYYY-MM-DD)부터")
+    p = sub.add_parser("drop", help="TickTick에서 지운 할 일을 지운 것으로 적는다(모든 날짜의 짝)")
+    p.add_argument("--ticktick-ids", required=True, help="지운 할 일 id 배열")
+    p.add_argument("--today", required=True, help="지운 것을 확인한 날짜 YYYY-MM-DD")
     args = parser.parse_args()
 
     ledger = load_ledger(args.ledger)
+    if args.command in ("linked", "dropped"):
+        print(json.dumps({"success": True, "tasks": linked_tasks(ledger, args.since, args.command == "dropped")},
+                         ensure_ascii=False, indent=2))
+        return
+    if args.command == "drop":
+        try:
+            count = drop_tasks(ledger, json.loads(args.ticktick_ids), args.today)
+        except (ValueError, KeyError) as e:
+            print(json.dumps({"success": False, "error": f"{type(e).__name__}: {e}"}, ensure_ascii=False))
+            sys.exit(1)
+        save_ledger(args.ledger, ledger)
+        print(json.dumps({"success": True, "dropped_links": count}, ensure_ascii=False))
+        return
     day = ledger["days"].get(args.date, {})
     try:
         if args.command == "plan":

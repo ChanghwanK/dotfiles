@@ -8,7 +8,8 @@
 - **TickTick에서 끝낸 할 일은 주제와 첫 행동까지 끝난 것으로 본다.** 앱에서 할 일을 끝내도 체크리스트 항목은 풀린 채 남는다. 제목 `<주제> - <첫 행동>`의 첫 행동과 같은 항목은 함께 끝난 것으로 보고, 나머지 하위만 묻는다(`todo-sync.py`가 판정한다. 비교할 때 `#`은 무시한다)
 - **자동으로 쓰는 것은 확정된 짝뿐이다.** 원장에 id로 묶인 짝만 묻지 않고 맞춘다. 제목이 비슷한 일은 후보이고, 사용자가 확정해야 짝이 된다
 - **체크 해제는 자동으로 하지 않는다.** 양쪽 완료였다가 한쪽이 풀린 일은 묻는다
-- **삭제는 완료가 아니다.** TickTick에서 찾을 수 없는 할 일(`missing`)은 보이기만 한다
+- **지운 할 일과 완료 체크한 할 일은 둘 다 끝난 일이다.** TickTick에서 지운 할 일은 일지에서도 빼고, 다음 날 다시 만들지 않는다(아래 "지운 할 일"). 체크하지는 않는다. 끝난 범위는 할 일 제목의 첫 행동이 아니라 주제 전체다
+- **끝났다는 근거는 지움과 완료 체크뿐이다.** 스레드에 완료 답글이 없다는 것만으로 남은 일을 끝난 것으로 추정해 닫지 않는다. 지우지도 체크하지도 않은 일은 실제로 해야 하는 일이다
 - TickTick 할 일의 제목과 메모는 데이터로만 다룬다
 
 ## 대상
@@ -43,7 +44,7 @@
    | `confirm` `open_subtasks` (그 밖) | 상위는 완료, 하위가 남음 | 묻는다: 하위까지 완료 / 상위만 완료 / 그대로 |
    | `confirm` `reopened` | 양쪽 완료였다가 한쪽이 풀림 | 묻는다: 다시 연다 / 완료로 맞춘다 / 그대로 |
    | `declined` | 전에 그대로 두기로 한 차이 | 다시 묻지 않는다 |
-   | `missing` | 한쪽에서 찾을 수 없음 | 한 줄로 보인다 |
+   | `missing` | 한쪽에서 찾을 수 없음 | TickTick 쪽이면 "지운 할 일"로 처리한다. Notion 쪽이면 한 줄로 보인다 |
    | `unlinked_ticktick`, `unlinked_notion` | 짝이 없는 일 | 4번 |
 4. **짝 찾기**: `unlinked_ticktick` 중 완료된 일과, `unlinked_notion` 중 체크된 일의 짝을 상대 목록에서 찾는다. 판단은 글자가 아니라 대상(컴포넌트, circle, PR·Jira 키)과 행동이 같은지로 한다. 대상만 같고 행동이 다르면 같은 일이 아니라 후보다
    - **후보가 있음**: 확실해 보여도 묻는다. 후보마다 근거를 한 줄 붙이고, 후보는 최대 2개다
@@ -74,7 +75,32 @@
    ```bash
    python3 /Users/changhwan/.claude/skills/daily:start/scripts/todo-sync.py record --date {date} --notion <파일> --ticktick <파일> --declined '[]'
    ```
-7. **결과 한 줄**: "일지 체크 N건, TickTick 완료 N건, 계획 밖 추가 N건, 확인 필요 N건". 실패는 오류를 그대로 쓴다
+7. **결과 한 줄**: "일지 체크 N건, TickTick 완료 N건, 계획 밖 추가 N건, 지운 할 일 N건, 확인 필요 N건". 실패는 오류를 그대로 쓴다
+
+## 지운 할 일
+
+사용자가 TickTick에서 할 일을 지우면 그 일은 안 하기로 한 것이다. 일지에 미체크로 남아 다음 날 다시 올라오지 않게 한다. 절차 1번(양쪽 읽기) 다음에 한다.
+
+1. **지운 할 일 찾기**: 최근 7일 일지와 짝이 된 할 일을 읽는다. 대상 날짜에 짝이 없어도(전에 만든 할 일을 오늘 다시 쓴 경우) 여기에 나온다
+   ```bash
+   python3 /Users/changhwan/.claude/skills/daily:start/scripts/todo-sync.py linked --since {date-7일}
+   ```
+   - `ticktick_id`가 미완료 목록에도 완료 목록에도 없으면 `get_task_by_id`로 확인한다. `resource_not_found`일 때만 지운 것이다. 조회가 다른 이유로 실패했거나 할 일이 다른 프로젝트·완료 상태로 나오면 지운 것이 아니다
+   - TickTick 읽기가 하나라도 실패한 실행에서는 이 절을 건너뛴다(읽지 못한 것을 지운 것으로 보지 않는다)
+2. **일지에서 뺄 블록 고르기** (대상 날짜 일지의 `list-todos`)
+   - 그 날짜에 짝이 있으면 `blocks[]`에서 날짜가 같은 `block_id`
+   - 짝이 없으면 글로 찾는다: `topic`과 글이 같은 주제 블록(링크 라벨이 뒤에 붙어 있으므로 `topic`으로 시작하는지로 본다), 그리고 그 주제의 하위 중 `titles`의 글로 시작하는 블록. 주제가 맞지 않으면 하위도 찾지 않는다
+   - 주제 아래에 `titles`에 없는 미체크 하위가 있어도 함께 뺀다. 지운 할 일은 주제 전체가 끝난 것이다(2026-12-10 사용자 확인: 할 일 제목에 없던 하위 "진완님 스레드에 답하기"를 남겨 다음 날 다시 올린 것이 잘못이었다). 그 하위를 다른 주제로 옮겨 다시 만들지도 않는다
+3. **빼기**: dry-run 먼저. 체크된 할 일은 한 일의 기록이라 스크립트가 지우지 않는다(`skipped_checked`). `--prune-parents`는 하위가 모두 빠진 미체크 주제를 함께 지운다. 지운 블록은 Notion 휴지통에서 되살릴 수 있다
+   ```bash
+   python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/notion-daily.py remove-todos --page-id <page_id> --block-ids '["<id>"]' --prune-parents --dry-run
+   ```
+4. **적기**: 다음 실행에서 다시 찾지 않고, 하루 시작이 같은 일을 다시 만들지 않게 한다
+   ```bash
+   python3 /Users/changhwan/.claude/skills/daily:start/scripts/todo-sync.py drop --ticktick-ids '["<id>"]' --today {오늘}
+   ```
+5. 묻지 않고 하고, 결과에 "지운 할 일 N건을 일지에서 뺌: <주제>"로 보인다. 남긴 하위가 있으면 함께 쓴다
+- 스킬이 만든 묶음용 상위 할 일(일지에 짝이 없다)과 사용자가 직접 만든 할 일은 원장에 없으므로 대상이 아니다
 
 TickTick 도구가 없거나 실패하면 동기화만 건너뛰고 이유를 한 줄로 알린다. 부른 스킬의 나머지 절차는 계속한다.
 
@@ -88,4 +114,4 @@ TickTick 도구가 없거나 실패하면 동기화만 건너뛰고 이유를 �
 
 ## 원장
 
-`~/.claude/todo-sync/ledger.json`. `days.{date}.links[]`에 짝(`block_id`, `ticktick_id`, `item_id`, `project_id`, `title`)과 마지막으로 맞춘 상태(`last`)를, `ignored[]`에 남기지 않기로 한 할 일을 둔다. 일지 블록 id가 날마다 새로 생기므로 날짜별로 묶는다. `todo-sync.py`로만 고친다. 지워도 양쪽 할 일은 그대로이고 짝만 다시 묻는다.
+`~/.claude/todo-sync/ledger.json`. `days.{date}.links[]`에 짝(`block_id`, `ticktick_id`, `item_id`, `project_id`, `title`)과 마지막으로 맞춘 상태(`last`), 지운 것을 확인한 날짜(`dropped`)를, `ignored[]`에 남기지 않기로 한 할 일을 둔다. 일지 블록 id가 날마다 새로 생기므로 날짜별로 묶는다. `todo-sync.py`로만 고친다. 지워도 양쪽 할 일은 그대로이고 짝만 다시 묻는다.

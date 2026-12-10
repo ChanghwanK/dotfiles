@@ -45,6 +45,8 @@ Grafana IRM 봇(`Grafana`)이 alert group 하나당 메시지 하나를 올리�
 분류는 위에서부터 처음 맞는 하나로 정한다.
 
 - **제외**: title이 `Watchdog`인 건
+- **무시 대상 서비스**: 아래 네임스페이스의 알럿은 prod·CRITICAL·열림이어도 urgent와 check에 넣지 않고 `info`로 집계만 한다. burst를 묶을 때도 멤버로 세지 않는다. 목록은 사용자가 무시해도 된다고 확인한 서비스만 넣는다
+  - `r-inside-api-v2` (2026-12-10 사용자 확인: 6시간째 firing인 Http503Detected·Http5xxErrorRateHigh5m를 긴급이 아니라고 판정)
 - **urgent (긴급 대응)**
   - 시간창 안에 올라왔고 열려 있고, prod이며 심각도가 MAJOR 이상
   - burst에 prod 건이 있고 그중 하나라도 아직 열려 있음

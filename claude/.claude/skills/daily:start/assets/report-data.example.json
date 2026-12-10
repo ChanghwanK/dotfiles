@@ -422,6 +422,29 @@
       "note": "오늘 Todos에 있습니다(긴급 섹션 PLE-6)"
     }
   ],
+  "requests": {
+    "since": "2026-11-24",
+    "items": [
+      {
+        "key": "C06UFBA68CS:1796000000.000100",
+        "permalink": "https://example.slack.com/archives/C06UFBA68CS/p1796000000000100",
+        "channel": "#tech_devops_request",
+        "from": "홍길동",
+        "asked_at": "2026-11-28 15:35",
+        "open_days": 3,
+        "summary": "GitHub 앱 저장소 접근 범위를 전체로 바꾸고 Contents 읽기 권한 요청 수락",
+        "state": "unanswered",
+        "state_label": "답 없음",
+        "next_action": "답하기: 권한 변경 가능 여부와 처리 시점",
+        "work_ref": null,
+        "registered_ref": null,
+        "added": true
+      }
+    ],
+    "unowned_more": 0,
+    "closed_today": 4,
+    "error": null
+  },
   "top3": [
     {
       "tag": "이어서",
@@ -430,7 +453,9 @@
       "next_action": "Airflow IAM 역할의 prod 버킷 s3:* 권한을 Jira Task로 등록하거나 범위 축소 PR 초안 만들기",
       "resume": "cd /Users/changhwan/orca/workspaces/kubernetes/AWS-멀티어카운트-도입 && claude --resume 98651141-fb62-40bc-b512-1a7ed6f95705",
       "done_when": "Airflow IAM 권한 이슈의 담당 Task가 있고 멀티 어카운트 학습 첫 주 항목이 정해짐",
-      "reason": "7점: 진행 중 스레드 + 어제 Tomorrow",
+      "reason": "주 작업: 어제 가장 오래 한 미완료 스레드. 진행 중 스레드 + 어제 Tomorrow",
+      "main": true,
+      "invest_label": "어제 3.2시간(41%), 2일째",
       "added": false,
       "thread_id": "t5",
       "cwd": "/Users/changhwan/orca/workspaces/kubernetes/AWS-멀티어카운트-도입",

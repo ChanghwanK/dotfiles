@@ -365,6 +365,30 @@ footer { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line)
   }
   html.push(uh + "</section>");
 
+  // 받은 요청: 남이 한 요청 중 답·작업·등록이 빠진 것
+  var RQ = D.requests;
+  if (RQ) {
+    var REQ_TONE = { unanswered: "red", answered_only: "amber", registered: "amber", in_progress: "gray", unowned: "gray" };
+    var rqItems = arr(RQ.items);
+    var rh = '<section><h2>받은 요청 <span class="n">열린 요청 ' + rqItems.length + "건" +
+      (RQ.unowned_more ? " · 담당자 없는 요청 외 " + esc(RQ.unowned_more) + "건" : "") +
+      (RQ.closed_today ? " · 오늘 닫음 " + esc(RQ.closed_today) + "건" : "") + "</span></h2>";
+    if (RQ.error) rh += '<p class="note">조회 실패: ' + esc(RQ.error) + "</p>";
+    if (rqItems.length) {
+      rh += '<ul class="urgent-list">' + rqItems.map(function (r) {
+        var refs = [r.work_ref ? "작업: " + r.work_ref : "", r.registered_ref ? "등록: " + r.registered_ref : ""].filter(Boolean).join(" · ");
+        return "<li><div><b>" + esc(r.summary) + "</b> " + chip(r.state_label || r.state, REQ_TONE[r.state]) +
+          (r.open_days ? " " + chip(r.open_days + "일째") : "") + (r.added ? " " + chip("Todos", "green") : "") + "</div>" +
+          '<div class="note">' + esc(r.from) + " · " + esc(r.channel) + " · " + esc(r.asked_at) + " " + link(r.permalink, "Slack") + "</div>" +
+          (r.next_action ? '<div class="note">첫 행동: ' + esc(r.next_action) + "</div>" : "") +
+          (refs ? '<div class="note">' + esc(refs) + "</div>" : "") + "</li>";
+      }).join("") + "</ul>";
+    } else if (!RQ.error) {
+      rh += '<p class="calm">답하지 않은 요청 없음</p>';
+    }
+    html.push(rh + "</section>");
+  }
+
   // 보드 데이터
   var Y = D.yesterday || {};
   var TRK = D.tracking || {}; // work:tracking 전날 기록 요약(없으면 빈 객체)
@@ -399,7 +423,7 @@ footer { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line)
 
   // Top 3: 오늘 집중할 일이라 진행 중에서 시작
   top.forEach(function (t, i) {
-    var chips = chip(t.tag, TAG_CHIP[t.tag]) + (t.carry_label ? chip(t.carry_label) : "") + (t.added ? chip("Todos", "green") : "");
+    var chips = chip(t.tag, TAG_CHIP[t.tag]) + (t.main ? chip("주 작업") : "") + (t.invest_label ? chip(t.invest_label) : "") + (t.carry_label ? chip(t.carry_label) : "") + (t.added ? chip("Todos", "green") : "");
     var key = t.thread_id ? doneKey("thread", t.thread_id) : doneKey("top", i + 1);
     if (t.block_id) BLOCK_OF[key] = t.block_id; // append-todos가 돌려준 일지 to_do 블록 id
     colCards.doing.push(item({
@@ -563,7 +587,7 @@ footer { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line)
   if (D.env && D.env.carry) foot.push("일지 Yesterday: " + D.env.carry);
   if (D.env && D.env.ticktick) foot.push("TickTick: " + D.env.ticktick);
   arr(D.errors).forEach(function (e) { foot.push("조회 한계: " + e); });
-  foot.push("출처: Slack #notification_infra, Claude 세션 로그, GitHub, Gmail, Notion, Google Calendar");
+  foot.push("출처: Slack #notification_infra · #tech_devops_request · 개인 멘션, Claude 세션 로그, GitHub, Gmail, Notion, Google Calendar");
   html.push("<footer>" + foot.map(function (f) { return "<div>" + esc(f) + "</div>"; }).join("") + "</footer>");
 
   app.innerHTML = html.join("");
