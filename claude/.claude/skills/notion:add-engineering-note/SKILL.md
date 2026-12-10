@@ -1,6 +1,6 @@
 ---
 name: notion:add-engineering-note
-description: Notion Engineering DB에 업무 노트를 만드는 스킬. 사용자가 실행하는 /grill-me 인터뷰와 tasks:tech-spec으로 내용을 확정해 템플릿에 저장하고, 연결된 Task의 문제·근본 원인·기대 가치를 노트에 맞춘다. 사용 시점: (1) 설계 대화 결과를 Notion에 정리, (2) 의사결정 문서화, (3) 기술 검토·이슈 분석 노트 작성. 트리거 키워드: "업무 노트", "engineering note", "eng-note", "노트 생성", "엔지니어링 노트 써줘", "노션에 정리해줘", "설계 내용 노션에".
+description: Notion Engineering DB에 업무 노트를 만드는 스킬. 사용자가 실행하는 /grill-me 인터뷰와 to-tech-spec으로 내용을 확정해 템플릿에 저장하고, 연결된 Task의 문제·근본 원인·기대 가치를 노트에 맞춘다. 사용 시점: (1) 설계 대화 결과를 Notion에 정리, (2) 의사결정 문서화, (3) 기술 검토·이슈 분석 노트 작성. 트리거 키워드: "업무 노트", "engineering note", "eng-note", "노트 생성", "엔지니어링 노트 써줘", "노션에 정리해줘", "설계 내용 노션에".
 model: sonnet
 allowed-tools:
   - Bash(python3 /Users/changhwan/.claude/skills/notion:add-engineering-note/scripts/notion-eng-note.py *)
@@ -13,7 +13,7 @@ allowed-tools:
 
 # Engineering Note Skill
 
-설계·의사결정 작업을 **인터뷰(사용자가 `/grill-me` 실행) → 스펙 확정(tasks:tech-spec) → 노트 저장** 순서로 Engineering DB
+설계·의사결정 작업을 **인터뷰(사용자가 `/grill-me` 실행) → 스펙 확정(to-tech-spec) → 노트 저장** 순서로 Engineering DB
 업무 노트에 남긴다. 대화에서 나온 내용을 그대로 옮기지 않고, 인터뷰로 빈틈을 메우고 스펙 게이트로
 검증한 결과를 저장하는 것이 목적이다.
 
@@ -94,7 +94,7 @@ python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py read
 
 1. 아래 인터뷰 의제를 출력한다. `/grill-me`는 대화 맥락으로 인터뷰하므로, 의제가 대화에 있어야 질문에 반영된다.
    이미 확정된 축은 "확정됨"으로 표시하고 뺀다.
-   - 문제·근본 원인: 현상이 아니라 본질인가(`~/.claude/docs/hypothesis-first.md` "문제"의 "현상과 문제 가르기", "문제 점검 질문")
+   - 문제·근본 원인: 현상이 아니라 핵심 문제인가(`~/.claude/docs/hypothesis-first.md` "문제"의 "현상과 문제 가르기", "문제 점검 질문")
    - Before → After: 같은 축으로 대응되는가
    - Goals / Key Result / Non Goals: Goals는 개선 뒤의 모습인가, 작업 유형에 맞는 칸(Key Result 또는 완료 기준)을 골랐는가, Key Result는 지표 하나·목표값 하나의 제목과 구체 기준을 갖췄는가, 범위 경계가 분명한가(구분 정본: `task:keyresult` 스킬)
    - 설계 선택: 결정마다 이유와 기각한 대안이 있는가
@@ -105,22 +105,22 @@ python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py read
 - 사용자가 "인터뷰 생략"을 명시하면 인터뷰 없이 Step 2로 넘어가 tech-spec 1단계(배경 파악)부터 대화로 채운다(Claude가 스스로 생략하지 않는다).
 - 이미 `/grill-me` 인터뷰를 마치고 이 스킬을 부른 경우는 안내하지 않고 Step 2로 간다.
 
-### Step 2: tasks:tech-spec으로 내용 확정
+### Step 2: to-tech-spec으로 내용 확정
 
-`tasks:tech-spec`을 Skill 도구로 호출한다. args에 **eng-note 모드**, 연결할 Task page_id, Step 1 인터뷰 결과를 넘긴다.
+`to-tech-spec`을 Skill 도구로 호출한다. args에 **eng-note 모드**, 연결할 Task page_id, Step 1 인터뷰 결과를 넘긴다.
 
 - tech-spec은 Step 1 인터뷰 결과를 Step 1 입력으로 쓴다(이미 확정된 내용은 다시 묻지 않는다).
-- 문제 검증 게이트(G1~G4, tech-spec "2단계: 문제 정의"), 단계마다의 섹션 루프와 lint, codex·Claude 스펙 리뷰("6단계: 검토")를 그대로 거친다.
+- 문제 검증 게이트(G1~G5, 정본은 `~/.claude/docs/hypothesis-first.md` "문제" 절), 단계마다의 섹션 루프와 lint, codex·Claude 스펙 리뷰("6단계: 검토")를 그대로 거친다.
 - tech-spec은 Notion에 쓰지 않는다. 확정된 스펙을 tech-spec Step 7 "eng-note 모드의 매핑"으로 sections 키에 나눠 돌려주고, Notion 저장은 이 스킬의 Step 4가 한다.
 
 ### Step 3: sections.json 작성
 
-tech-spec이 돌려준 내용을 sections 키별로 다듬는다. Tech Spec 섹션 → sections 키 대응은 `tasks:tech-spec` Step 7
+tech-spec이 돌려준 내용을 sections 키별로 다듬는다. Tech Spec 섹션 → sections 키 대응은 `to-tech-spec` Step 7
 "eng-note 모드의 매핑"이 정본이고, 이 표는 키별 작성 기준의 정본이다.
 
 | sections 키 | 작성 기준 |
 |-------------|-----------|
-| `problem` | 본질을 현재형으로 쓴다. 해결책이나 수단의 이름과 그 부재로 쓰지 않는다(정본: `~/.claude/docs/hypothesis-first.md` "문제"). Tech Spec을 거쳤으면 문제 정의의 본질과 드러나는 방식을 옮긴다 |
+| `problem` | 핵심 문제를 현재형으로 쓴다. 특정 해결책이나 도구의 이름과 그 부재로 쓰지 않는다(정본: `~/.claude/docs/hypothesis-first.md` "문제"). Tech Spec을 거쳤으면 문제 정의의 핵심 문제 문장만 옮기고, 수치와 드러나는 방식은 `before`에 둔다. 이 문장이 Task의 `문제`로 그대로 가므로 관측값을 넣지 않는다. 조사 중이면 현상과 영향을 쓴다 |
 | `root_cause` | 신호가 아니라 신호를 만든 메커니즘. 측정으로 확정한 원인만 사실로 쓰고, 확인하지 못했으면 `(원인 미확인)` 아래에 원인 후보(둘 이상 + 그 외)와 변별 증거를 적는다 |
 | `value` | 개선 후 사람·팀이 얻는 것(1~4 불릿) + `가설:` 해결 가설 한 문장 + `Key Result:` 한 줄 지표 제목 + 구체 기준 하위 불릿, 상태 전환형·조사형이면 대신 `완료 기준:` 체크리스트(`task:keyresult` 스킬). 라벨 형식은 `tasks:capture` "섹션별 작성 기준 > 기대 가치"와 같다 |
 | `before` / `after` | 같은 축으로 대응되게 쓴다(Before의 각 항목에 After가 짝을 이룬다) |

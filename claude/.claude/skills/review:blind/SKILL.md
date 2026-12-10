@@ -4,7 +4,7 @@ description: |
   서브 에이전트와 Codex에게 산출물(문서, 템플릿, 설계, 코드)의 독립 리뷰를 맡기고 결과를 합친다. 사용 맥락(용도, 사용 흐름, 독자)은 충분히 주고 작성자 관점(요구, 결정 이유, 판단)은 뺀다. 요구 대조(2차)는 요청할 때만.
   사용 시점: (1) 작성자 관점 없이 리뷰받을 때, (2) 실제 사용자가 어디서 막히는지 볼 때.
   트리거 키워드: "서브 에이전트와 codex에게 리뷰", "codex 리뷰 받아봐", "독립 리뷰", "블라인드 리뷰", "/review:blind".
-  비대상: 가설 검증(/review), diff 리뷰(/code-review), pr:reviewer, tasks:tech-spec 내부 리뷰.
+  비대상: 가설 검증(/review), diff 리뷰(/code-review), pr:reviewer, to-tech-spec 내부 리뷰.
 model: opus
 allowed-tools:
   - Bash(python3 /Users/changhwan/.claude/skills/review:blind/scripts/blind_review.py *)

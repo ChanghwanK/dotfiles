@@ -116,9 +116,9 @@ allowed-tools:
 - [ ] 기존 ADR·guardrail과의 충돌 여부를 명시했는가
 
 점검 통과 후 handoff 제안(자동 실행 금지, 한 줄):
-- 설계 확정 전 검증이 필요하면: `💡 /grill-me 로 이 설계를 Socratic 인터뷰로 검증할 수 있습니다.`
+- 설계 확정 전 검증이 필요하면: `💡 /grill-me 로 이 설계를 인터뷰로 검증할 수 있습니다(용어집·ADR을 레포에 남기려면 /grill-with-docs).`
 - 팀 공유가 필요하면: `💡 /notion:add-engineering-note 로 이 설계를 Notion에 기록할 수 있습니다.`
-- 실행 계획화가 필요하면: `💡 /tasks:tech-spec 으로 Tech Spec으로 발전시킬 수 있습니다.`
+- 실행 계획화가 필요하면: `💡 /to-tech-spec 으로 Tech Spec으로 발전시킬 수 있습니다.`
 
 ---
 

@@ -127,11 +127,26 @@ def cmd_link_research(a) -> int:
 
 # ---------------------------------------------------------------- lint
 
+# 처음 읽는 사람이 뜻을 짐작하기 어려운 표현. 정본: ~/.claude/docs/notion-writing-style.md "쉬운 표현"의 사례 표.
+AWKWARD_TERMS = {
+    "있었던 일과 왜 지금인가": "사건과 착수 이유를 라벨 둘로 나눈다",
+    "왜 사슬": "원인",
+    "**본질**": "**핵심 문제**",
+    "단순화한 모델": "핵심 관계",
+    "걷어 낸 것": "제외한 변수",
+    "집계한 것": "합친 변수",
+    "모델 확인": "관측과 대조",
+    "부차 문제": "함께 다룰 문제",
+    "가르는 관측": "구분하는 관측",
+    "안 풀면": "그대로 두면",
+}
+
+
 def lint_text(text: str) -> dict:
     """렌더 전 깨짐만 확인한다. 형식과 내용 품질은 함께 쓰기 대화와 리뷰가 본다.
 
     errors: `<details>` 순서·짝 불일치(토글이 깨진다), em dash(전역 하드 가드레일).
-    warnings: 목록 들여쓰기가 4칸 배수가 아님(중첩 목록이 깨진다).
+    warnings: 목록 들여쓰기가 4칸 배수가 아님(중첩 목록이 깨진다), 어색한 표현(AWKWARD_TERMS).
     stats: 미정 배너와 최종 보고에 쓰는 집계.
     """
     errors, warnings = [], []
@@ -142,6 +157,9 @@ def lint_text(text: str) -> dict:
         m = re.match(r"^( +)(?:[-*+]|\d+\.) ", l)
         if m and len(m.group(1)) % 4:
             warnings.append(f"{i}행: 목록 들여쓰기가 4칸 배수가 아니다(렌더 시 중첩이 깨짐)")
+        for term, better in AWKWARD_TERMS.items():
+            if term in l:
+                warnings.append(f"{i}행: 어색한 표현 '{term}' → '{better}'")
     errors += details_errors(body)
     sec = sections(text)
     undecided_h3, undecided_inline = collect_undecided(body)
@@ -335,7 +353,7 @@ def cmd_render(a) -> int:
     body, toc = render_markdown("\n".join(keep))
     body, embedded, missing = embed_images(body, run)
     meta = json.loads((run / "run.json").read_text(encoding="utf-8"))
-    footer = f"tasks:tech-spec · 실행 폴더 {html.escape(run.name)}"
+    footer = f"to-tech-spec · 실행 폴더 {html.escape(run.name)}"
     if meta.get("research_run"):
         footer += f" · 리서치 {html.escape(Path(meta['research_run']).name)}"
     tmpl = (SKILL / "assets" / "spec.html.tmpl").read_text(encoding="utf-8")

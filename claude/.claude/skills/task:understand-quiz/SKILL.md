@@ -196,5 +196,5 @@ On exit, render the 종료 요약: which axes passed cleanly, which needed round
 ## Related
 
 - `git:pr` creates the PR this skill can quiz.
-- `tasks:tech-spec` and the plan writer produce the phases and steps this skill addresses.
+- `to-tech-spec` and the plan writer produce the phases and steps this skill addresses.
 - `learn:interview` quizzes a topic; this quizzes one specific unit of work.

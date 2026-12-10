@@ -4,7 +4,7 @@
 사용 기록에 스킬로 잡히지 않는다고 지우면 아래 스킬이 전부 멈춘다.
 
 - `scripts/notion-task.py`: Task 생성·조회·상태 변경·연결. tasks:capture, daily:start, daily:retrospective,
-  notion:add-engineering-note, task:review, tasks:tech-spec이 부른다
+  notion:add-engineering-note, task:review, to-tech-spec이 부른다
 - `scripts/task-progress.py`: Task 진행 조회 (daily:retrospective가 `today`를 부른다)
 
 ## 지우거나 옮기기 전에

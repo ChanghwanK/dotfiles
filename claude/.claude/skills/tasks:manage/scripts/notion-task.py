@@ -2,7 +2,7 @@
 """
 Notion Task CLI (Write + Query)
 
-공유 라이브러리 스크립트: tasks:capture, tasks:tech-spec,
+공유 라이브러리 스크립트: tasks:capture, to-tech-spec,
 daily:start, daily:retrospective 스킬에서 참조한다.
 
 Usage:

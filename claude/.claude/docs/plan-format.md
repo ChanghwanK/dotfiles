@@ -30,7 +30,7 @@ Summary → Context → [문제와 가설] → [검증 목록] → Goals → [No
 
 ## 문제와 가설  ← 조건부: 해결하려는 문제가 있을 때 (docs/hypothesis-first.md)
 - **모델**: (전체 등급만: 이 시스템이 이렇게 동작한다고 믿는다 한 줄. 후보·가설은 여기서 도출)
-- **문제**: (지금 무엇이 문제인가 + 근거(출처·범위·시간창, 부정 근거는 탐지기 검증 선행) + 풀 가치가 있는가(문제 가설). 원인을 알면 포함, 모르면 (원인 미확인))
+- **문제**: (핵심 문제: 현재 겪고 있는 구체적인 병목, 장애, 비효율, 사용자 불편을 한두 문장으로. 특정 해결책·도구의 이름과 그 부재로 쓰지 않는다 + 근거(출처·범위·시간창, 부정 근거는 탐지기 검증 선행) + 풀 가치가 있는가(문제 가설). 원인을 알면 포함, 모르면 (원인 미확인). 쓰는 법은 docs/hypothesis-first.md "문제")
 - **원인 가설**: (원인 미확인일 때만: 현상 확정(원시 증상 → 분류 → 가르는 측정값) → 후보 x / z / 그 외(경쟁 후보와 인과 사슬 구분) → 후보별로 보여야 할 것 → 변별 증거 → 측정 결과 → 신뢰도 등급(관측 일치 / 변별 증거 / 재현·제거 실험))
 - **가설**: (무엇을 적용하면 → 어떤 동작 때문에 → 그 문제가 해결되는가. 무엇으로 맞았다고 볼지는 `## 검증 목록`에 쓴다)
 - **반증 조건**: (이 관측이 나오면 틀린 것 + 그때의 원인 후보와 가르는 방법)
@@ -187,7 +187,7 @@ Summary → Context → [문제와 가설] → [검증 목록] → Goals → [No
 
 ExitPlanMode 훅(`notify-plan-done.sh`)이 `## Steps`에서 frontmatter TODO를 만들고, 14일 넘게 멈춘 active 플랜을 알려 줍니다.
 
-- 각 step을 마칠 때마다 `/plan:check <n>`을 부릅니다. 스킬 밖에서 스크립트를 직접 부를 때는 `python3 ~/.claude/scripts/plan-todo.py check <n> --plan-id <plan_id>`처럼 부릅니다(`--plan-id`는 전역 하드 가드레일). 모든 step이 끝나면 플랜이 `completed`로 바뀝니다
+- 각 step을 마칠 때마다 `/plan:check <n>`을 부릅니다. 스킬 밖에서 스크립트를 직접 부를 때는 `python3 ~/.claude/scripts/plan-todo.py check <n> --plan-id <plan_id>`처럼 부릅니다(`--plan-id`가 없으면 스크립트가 거부합니다). 모든 step이 끝나면 플랜이 `completed`로 바뀝니다
 - 남은 작업: `plan-todo.py todo --plan-id <plan_id>` / 본문: `/plan:show [name]` / 목록: `/plan:list`
 - 멈춘 플랜: `plan-todo.py stale [--days 14]`. 훅이 목록을 알려 주면 응답 끝에 한 줄로 전하고, 폐기(`plan-todo.py abandon --plan-id <id>`)는 사용자가 정합니다
 - 플랜은 `.md`가 정본입니다. 검토용 HTML을 요청받으면 `docs/review-html.md`를 따릅니다

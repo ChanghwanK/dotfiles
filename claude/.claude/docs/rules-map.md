@@ -1,6 +1,6 @@
 # 규칙 정본 지도
 
-규칙별 정본 위치를 정한 지도입니다. 원칙(정본 1곳, 메모리에는 사실만, 개정 기준)은 전역 CLAUDE.md "규칙 생애주기"가 정본입니다.
+규칙별 정본 위치를 정한 지도입니다. 원칙(정본 1곳, 메모리에는 사실만, 개정 기준)은 아래 "규칙 생애주기"가 정본입니다. 전역 CLAUDE.md에는 상시 적용할 한 줄만 둡니다.
 
 ## 정본과 로딩 방식
 
@@ -8,17 +8,18 @@
 |-----------|------|------|
 | 우선순위, 응답 기본값, 조건부 덧붙임, 작업 원칙, Hypothesis-First 경량 등급, 하드 가드레일, 라우팅 표, 세션과 플랜(플랜 모드 진입 조건), 규칙 생애주기 | `~/.claude/CLAUDE.md` | 상시 |
 | 문제와 가설, 원인 가설 단계, 근본 원인 사슬(5 Whys), 검증 목록(항목·칸·합의·날짜 자격), 판정과 갱신 | `docs/hypothesis-first.md` | Read (CLAUDE.md 라우팅 표) |
+| 문제 쓰는 법(원칙, 구성 요소, 현상과 문제 가르기, 점검 질문)과 창구별 배치표(Task·업무 노트·Tech Spec·Jira·플랜·PR·RCA) | `docs/hypothesis-first.md` "문제" | Read (CLAUDE.md 라우팅 표) + 포인터(capture·eng-note·tech-spec·Jira 템플릿·plan-format). 창구는 칸 배치만 정하고, `scripts/check_problem_ssot.py`가 포인터를 검사한다 |
 | 검증 시나리오·테스트 케이스·DoD 판정 기준 문장 | `docs/verification-scenario.md` | Read |
 | 작업 계획·작업 결과 검토용 HTML 문서(형식 요구사항, 참고 금지 자료) | `docs/review-html.md` | Read (CLAUDE.md 라우팅 표) |
-| 서브 에이전트·Codex 독립 리뷰 요청(사용 맥락은 주고 작성자 관점은 빼는 1차 리뷰, 2차 요구 대조, brief 형식, 결과 합치기) | `skills/review:blind/SKILL.md` | Skill (CLAUDE.md 라우팅 표, 사용자 호출). 자체 리뷰 절차가 있는 스킬(`tasks:tech-spec`)은 그 스킬이 우선 |
-| Task·업무 노트·Tech Spec의 Goals·Key Result 작성과 세 칸(Goals·KR·Todo) 구분 | `skills/task:keyresult/SKILL.md` | Skill (capture·eng-note·tech-spec·grill-me가 포인터로 호출) |
+| 서브 에이전트·Codex 독립 리뷰 요청(사용 맥락은 주고 작성자 관점은 빼는 1차 리뷰, 2차 요구 대조, brief 형식, 결과 합치기) | `skills/review:blind/SKILL.md` | Skill (CLAUDE.md 라우팅 표, 사용자 호출). 자체 리뷰 절차가 있는 스킬(`to-tech-spec`)은 그 스킬이 우선 |
+| Task·업무 노트·Tech Spec·Jira 티켓의 Goals·Key Result 작성, Key Result와 완료 기준 중 무엇을 쓸지(작업 유형 판별), 세 칸(Goals·KR·Todo) 구분 | `skills/task:keyresult/SKILL.md` | Skill (capture·eng-note·tech-spec·Jira 템플릿이 포인터로 호출) |
 | 실행 계획(Todo)과 큰 작업의 분해(단계 > Task > 하위 항목), 판단 조건 3가지, Task 완료 조건(As-is → To-be)·연결된 결정·판정 근거, 선행관계와 순서 | `skills/task:split/SKILL.md` | Skill (사용자 호출, eng-note `plan`·task:keyresult Todo 칸이 포인터로 호출) |
-| 플랜 섹션 순서·이름, 플랜 TODO 운영(`plan-todo.py`) | `docs/plan-format.md` | 훅 (PostToolUse `EnterPlanMode`). 사용자가 Shift+Tab으로 플랜 모드를 켜면 도구 호출이 없어 훅이 돌지 않는다 |
+| 플랜 섹션 순서·이름, 플랜 TODO 운영(`plan-todo.py`) | `docs/plan-format.md` | 훅 (PostToolUse `EnterPlanMode`) + Read (CLAUDE.md 라우팅 표). Shift+Tab으로 켜면 훅이 돌지 않아 라우팅 표의 Read로 받는다 |
 | 코드 작성·리팩터링·테스트 품질(판단의 자리: 흐름 코드와 도메인 코드 포함) | `docs/code-quality-convention.md` | Read |
 | 판단 로직이 있는 기능의 구현 절차, BE·FE 공통(0. 범위와 계약, tech spec에 있으면 가져옴 → 1. 구현과 동작 테스트 → 2. 리팩터링 → 3. Reviewer 독립 리뷰 → 4. 리팩터링 → 5. QA). 레포 자체 구현 절차가 있으면 그 절차에 양보. 규칙은 convention, 형태별 차이는 `references/backend.md`·`references/frontend.md`(사례는 `*-examples.md`) | `skills/to-code-implements/SKILL.md`, 전용 에이전트 `agents/to-code-implements-explorer.md`·`agents/to-code-implements-reviewer.md` | Skill (description 트리거, 사용자 호출) |
 | DevOps·SOCRA 작업 방식(GitOps, prod 체크리스트, 알럿·runbook, ROI, 내재화 가중치, 레거시 재설계) | `docs/devops-work.md` | 훅 (SessionStart, 인프라 레포 cwd) |
 | kubectl context·네임스페이스·리포지토리 지도 | `docs/kubectl-contexts.md` | 훅 (devops-work와 함께) |
-| Notion·Claude Docs 문서 문장·포맷 | `docs/notion-writing-style.md` | Read |
+| Notion·Claude Docs 문서 문장·포맷, 쉬운 표현(소제목·라벨·열 이름. Tech Spec·Jira·Task에도 적용) | `docs/notion-writing-style.md` | Read. 한 줄 요약은 CLAUDE.md 응답 기본값(상시). Tech Spec은 `spec_tool.py lint`가 사례 표의 표현을 경고로 잡고 리뷰어가 새 표현을 본다 |
 | Jira 티켓 유형별 템플릿, Space 고르기(PLE·PLEYOYO)와 필드 관례 | `docs/jira-ticket-template.md` | Read (CLAUDE.md 라우팅 표, weekly:plan, jira:create-ticket) |
 | 이력서 bullet | `docs/resume-format-convention.md` | Read (task:review, resume:bullet) |
 | 경력기술서·성과평가 PAR | `docs/par-format-convention.md` | Read |
@@ -26,6 +27,14 @@
 | 큰 출력(이미지·스크린샷, grafana·victoriametrics 조회)의 서브에이전트 위임 안내 | `scripts/nudge-delegate.py` (안내 문구·기준 횟수) | 훅 (PreToolUse, 메인 세션에서 같은 종류 3번째 호출부터 안내, 차단 없음) |
 | 팀 운영 표준(GitOps 가드레일, 팀 원칙, wiki 규칙) | kubernetes 레포 `CLAUDE.md`, `devops-wiki/` | 프로젝트 로딩 (팀 소유, 개인 문서가 바꾸지 않음) |
 | 사실·결정 이력·사례(누가 무엇을 언제 정했나, 장애 기록) | 프로젝트 auto memory | 상시 (MEMORY.md는 목차만) |
+
+## 규칙 생애주기
+
+- 규칙 하나에 정본 하나를 둔다. 위치는 이 문서이고, 다른 곳에는 포인터만 둔다
+- 교정을 받으면 정본을 고친다. 메모리에는 규칙 문장을 쓰지 않는다(사실, 결정 이력, 사례만). 장애 기록의 "교훈" 절은 사례의 일부로 둘 수 있고, 반복 적용할 규칙은 정본으로 옮긴다
+- 규칙을 더할 때는 같은 목적의 기존 규칙을 찾아 합치거나 지운다. 사례와 개정 이력은 본문에 넣지 않는다
+- 상시 로드(CLAUDE.md)에는 거의 모든 턴에 적용되는 규칙만 둔다. 특정 작업에서만 쓰는 규칙은 docs·스킬로 보내고 라우팅 표에 포인터를 둔다. 스크립트·훅으로 강제할 수 있는 규칙은 지시문 대신 강제 장치로 옮긴다
+- 효과는 `scripts/measure_rules.py`(분량), `scripts/measure_response_addons.py`(응답)로 잰다. 개정은 이 측정의 집계를 근거로 한다
 
 ## 층 경계
 
@@ -40,6 +49,9 @@
 | Source-First: 원리 질문에 답하기 전 웹 1차 자료 대조 강제 | 2026-09-11 | 모든 원리 질문을 느리게 만드는 병목. 검증은 `/review`를 명시 호출할 때만 한다 |
 | 복귀 재브리핑 훅(15분 임계) | 2026-10-17 | 장시간 턴마다 발화해 노이즈가 됨 |
 | 로컬 Todo 시스템(todo_store, TUI, todo 스킬) | 2026-09-18 | 할 일을 Notion Task로 단일화 |
+| 하드 가드레일 "플랜 TODO --plan-id" 지시문 | 2026-12-09 | `plan-todo.py` check·uncheck가 id 없이는 거부하도록 바꿔 지시문이 필요 없어짐 |
+| 작업 원칙: 반복 작업 자동화 제안, PR ready, 판단은 사용자가, 이전 결론 재사용 금지 | 2026-12-09 | 말미 제안 1줄·`git:pr` 스킬·Claude Code 기본 동작과 중복, 또는 적용 범위가 좁은 사례 규칙 |
+| 응답 기본값: 이모지 금지 | 2026-12-09 | Claude Code 시스템 프롬프트의 기본 동작과 중복 |
 | 실행 단계 3개 이상이면 플랜 모드 자동 진입(task:resume 실행 경로 포함) | 2026-11-26 | 거의 모든 작업이 기준에 걸려 플랜 오버헤드가 커짐. 플랜 모드는 사용자가 켤 때만 쓴다 |
 
 ## 충돌 해소 기록 (2026-10-22)
@@ -59,7 +71,7 @@
 | 경량 등급 대 필수 필드 | CLAUDE.md "Hypothesis-First"; hypothesis-first.md "언제 쓰는가" |
 | 이해 점검 발동 범위(응답 대 플랜) | CLAUDE.md "조건부 덧붙임"; personal-workflow.md "이해 점검 형식"; plan-format.md "이해 점검 섹션" |
 | 사용자의 빠른 길 선택 대 prod 체크리스트 | devops-work.md "변경을 제안하거나 만들 때" |
-| 전역 이모지 규칙 대 프로젝트 CLAUDE.md 출력 형식 | CLAUDE.md "응답 기본값", "우선순위" |
+| 전역 이모지 규칙 대 프로젝트 CLAUDE.md 출력 형식 | 2026-12-09 전역 규칙 삭제(Claude Code 기본 동작이 요청 없으면 이모지를 쓰지 않음). 프로젝트 출력 형식이 곧 요청이 된다 |
 | 응답 격식체 대 Notion 평서체 | CLAUDE.md "응답 기본값"; notion-writing-style.md "문장" |
 | 새 위험을 둘 곳(한계 대 위험과 롤백) | plan-format.md "위험과 롤백" |
 | 세션 = 작업 1개 대 연속 작업 | CLAUDE.md "세션과 플랜" |
