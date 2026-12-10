@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tech Spec 실행 폴더 관리, 포맷 lint, HTML 렌더, 리뷰 집계.
 
-  spec_tool.py init <slug> --title "<제목>"            실행 폴더 생성, 경로 출력(같은 날짜·slug가 있으면 거부)
+  spec_tool.py init <slug> --title "<제목>"            실행 폴더 생성, 경로 출력(날짜와 상관없이 같은 slug가 있으면 거부)
   spec_tool.py link-research <run_dir> <research_run>   research:deep 실행 폴더를 research/로 연결
   spec_tool.py lint <run_dir>                          렌더 전 깨짐 검사(토글 순서·짝, em dash, 목록 들여쓰기)
   spec_tool.py render <run_dir> [--round N]            spec.md → spec.html (--round 기본값: run.json의 마지막 리뷰 라운드)
@@ -91,10 +91,20 @@ def sections(text: str) -> dict[str, str]:
 
 # ---------------------------------------------------------------- init
 
+def existing_runs(slug: str) -> list[Path]:
+    """날짜와 상관없이 같은 slug의 실행 폴더를 찾는다."""
+    pattern = re.compile(rf"\d{{4}}-\d{{2}}-\d{{2}}-{re.escape(slug)}")
+    return sorted(p for p in RUNS.glob(f"*-{slug}") if p.is_dir() and pattern.fullmatch(p.name))
+
+
 def cmd_init(a) -> int:
+    # 같은 작업을 다른 날 새 폴더로 시작하면 이전 리뷰·이력과 갈라지므로 날짜와 상관없이 거부한다
+    found = existing_runs(a.slug)
+    if found:
+        listed = "\n".join(f"  {p}" for p in found)
+        sys.exit(f"같은 slug의 실행 폴더가 이미 있다:\n{listed}\n"
+                 "같은 작업이면 그 폴더로 재개한다. 다른 작업이면 slug를 바꾼다")
     run = RUNS / f"{dt.date.today().isoformat()}-{a.slug}"
-    if run.exists():  # 같은 작업을 새 폴더로 시작하면 이전 리뷰·이력과 갈라진다
-        sys.exit(f"이미 있는 실행 폴더다: {run}\n이어서 쓰려면 이 폴더로 재개한다. 다른 작업이면 slug를 바꾼다")
     for sub in ("reviews", "history", "context"):
         (run / sub).mkdir(parents=True)
     (run / "run.json").write_text(json.dumps({"title": a.title, "slug": a.slug,
