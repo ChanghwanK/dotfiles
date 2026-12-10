@@ -2,6 +2,11 @@
 
 원칙: **짧고 단순하게, 핵심만.** 길고 복잡한 문장보다 짧고 읽기 쉬운 문장을 우선한다. Notion 페이지와 Claude Docs 문서(기술 공유 문서 포함)에 같이 적용한다. 아래 Notion 전용 도구·블록 규칙은 Notion에만 해당한다.
 
+## 도구
+
+- Notion 페이지 조회·편집은 claude.ai Notion 커넥터(`mcp__claude_ai_Notion__*`)로 한다. 개인 API(`mcp__notion-personal__*`)는 쓰지 않는다(2026-12-10 사용자 지정). 큰 블록 삭제처럼 커넥터로 번거로운 작업도 커넥터의 `update_content`로 처리한다.
+  - 예외: 커넥터가 `object_not_found`를 돌려주는 개인 워크스페이스 페이지(Resume 등)는 개인 API(`mcp__notion-personal__*`)로 조회·편집한다(2026-12-10 사용자 지정).
+
 ## 쓰기 시점 체크리스트
 
 작성 스킬(notion:add-*, tasks:capture)은 **초안을 쓰는 시점에** 아래를 직접 적용한다.
