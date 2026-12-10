@@ -1121,6 +1121,58 @@ def cmd_check_todos(args):
                      ensure_ascii=False, indent=2))
 
 
+def cmd_remove_todos(args):
+    """Todos 칸의 to_do 블록을 지운다(Notion 휴지통으로 간다). TickTick에서 지운 할 일을 일지에서도 뺄 때 쓴다.
+
+    - 체크된 할 일은 한 일의 기록이라 지우지 않는다(skipped_checked)
+    - 지우고 나서 미체크 하위가 하나도 남지 않는 상위 to_do는 --prune-parents일 때 함께 지운다.
+      체크된 하위가 남은 상위는 지우지 않는다
+    이미 없는 id는 건너뛰어 다시 실행해도 같은 결과다.
+    """
+    token = get_token()
+    ids = [str(x).replace("-", "") for x in json.loads(args.block_ids) if str(x).strip()]
+    todos = todo_nodes_with_ids(load_todos_section(token, args.page_id)["nodes"])
+    by_id = {t["id"].replace("-", ""): t for t in todos}
+    kids = {}
+    for t in todos:
+        kids.setdefault(str(t.get("parent_id") or "").replace("-", ""), []).append(t)
+
+    def subtree(i):
+        out = [by_id[i]]
+        for k in kids.get(i, []):
+            out.extend(subtree(k["id"].replace("-", "")))
+        return out
+
+    gone = [i for i in ids if i not in by_id]
+    skipped, remove = [], []
+    for i in ids:
+        if i in gone:
+            continue
+        if any(t["checked"] for t in subtree(i)):
+            skipped.append(by_id[i])
+        elif i not in remove:
+            remove.append(i)
+    if args.prune_parents:
+        changed = True
+        while changed:
+            changed = False
+            for i in list(remove):
+                parent = str(by_id[i].get("parent_id") or "").replace("-", "")
+                if parent in by_id and parent not in remove and not by_id[parent]["checked"] and all(
+                        k["id"].replace("-", "") in remove for k in kids.get(parent, [])):
+                    remove.append(parent)
+                    changed = True
+    # 상위를 지우면 하위도 함께 사라지므로 상위가 지워지는 하위는 요청하지 않는다
+    top = [i for i in remove if str(by_id[i].get("parent_id") or "").replace("-", "") not in remove]
+    if not args.dry_run:
+        for i in top:
+            notion_request(token, "DELETE", f"/blocks/{by_id[i]['id']}")
+    print(json.dumps({"success": True, "dry_run": args.dry_run,
+                      "removed": [{"id": by_id[i]["id"], "text": by_id[i]["text"]} for i in remove],
+                      "skipped_checked": [{"id": t["id"], "text": t["text"]} for t in skipped],
+                      "already_gone": gone}, ensure_ascii=False, indent=2))
+
+
 def writable_rich(r):
     """GET으로 읽은 rich_text 조각을 PATCH에 다시 보낼 수 있는 모양으로(서식·링크·멘션 유지)."""
     t = r.get("type", "text")
@@ -1277,6 +1329,13 @@ def main():
     check_parser.add_argument("--uncheck", action="store_true", help="체크를 해제한다")
     check_parser.add_argument("--dry-run", action="store_true", help="Notion에 쓰지 않고 바뀔 항목만 출력한다")
 
+    remove_parser = subparsers.add_parser(
+        "remove-todos", help="Todos 칸의 미체크 할 일을 지운다 (TickTick에서 지운 할 일 반영용)")
+    remove_parser.add_argument("--page-id", required=True, help="read 출력의 page_id")
+    remove_parser.add_argument("--block-ids", required=True, help='JSON 배열: list-todos의 id ["...", "..."]')
+    remove_parser.add_argument("--prune-parents", action="store_true", help="하위가 모두 지워진 미체크 상위도 지운다")
+    remove_parser.add_argument("--dry-run", action="store_true", help="Notion에 쓰지 않고 지울 항목만 출력한다")
+
     links_parser = subparsers.add_parser(
         "add-links", help="이미 있는 Todos 할 일 끝에 링크(Jira 키, 메일·PR URL)를 덧붙인다")
     links_parser.add_argument("--page-id", required=True, help="read 출력의 page_id")
@@ -1308,6 +1367,8 @@ def main():
         cmd_list_todos(args)
     elif args.command == "check-todos":
         cmd_check_todos(args)
+    elif args.command == "remove-todos":
+        cmd_remove_todos(args)
     elif args.command == "add-links":
         cmd_add_links(args)
     elif args.command == "sync-prop":

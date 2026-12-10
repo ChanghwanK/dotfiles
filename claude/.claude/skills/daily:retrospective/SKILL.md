@@ -22,6 +22,7 @@ allowed-tools:
   - Bash(python3 /Users/changhwan/.claude/skills/daily:start/scripts/pr-state.py *)
   - Bash(python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/notion-daily.py list-todos *)
   - Bash(python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/notion-daily.py check-todos *)
+  - Bash(python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/notion-daily.py remove-todos *)
   - Bash(python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/notion-daily.py append-todos *)
   - ArtifactData
   - mcp__claude_ai_TickTick__list_projects
@@ -48,7 +49,7 @@ allowed-tools:
 - **기본은 3분 회고다.** 질문을 한 메시지에 번호로 모아 묻고, 답을 받고, 필요하면 한 번만 되묻고 정리본을 낸다(왕복 최대 두 번). 사용자가 "깊게"라고 할 때만 칸별로 하나씩 묻는 깊은 회고로 바꾼다
 - **고민들과 Lesson Learn이 중심이다.** 두 칸은 이미 적혀 있어도 정리 대상이다
 - **성장은 두 층으로 본다.** 매일은 "어제의 나" 테스트의 증거 한 줄, 2~4주마다 성장 판정(아래 "판정일"). 판정 시점은 마지막 판정 후 경과일(`growth-log.py status`)로 정하고, 신호만 주고 강제하지 않는다
-- **Notion 쓰기는 세 가지뿐이다.** (0) TickTick과 맞춘 완료 체크와, TickTick에서만 끝낸 일의 추가(`daily:start/references/todo-sync.md`), 마무리 점검에서 사용자가 확인한 완료 체크(`daily:start/references/todo-check.md`). (1) Tomorrow 칸 아래 "회고 코치 추천" 덧붙이기(`append-coach-tomorrow`). (2) `Todo's` property를 본문 Todos 칸의 최상위 할 일로 다시 쓰고 체크된 일에 취소선(`sync-prop --strike-done`). 그 밖의 본문 블록(사용자가 쓴 Tomorrow 포함)은 고치거나 지우지 않는다. TickTick 쓰기는 확정된 짝의 완료 처리뿐이다(다시 여는 것은 사용자가 고른 것만). 나머지 결과는 붙여넣을 정리본으로 출력한다
+- **Notion 쓰기는 세 가지뿐이다.** (0) TickTick과 맞춘 완료 체크와, TickTick에서만 끝낸 일의 추가, TickTick에서 지운 할 일의 미체크 줄 빼기(`daily:start/references/todo-sync.md`), 마무리 점검에서 사용자가 확인한 완료 체크(`daily:start/references/todo-check.md`). (1) Tomorrow 칸 아래 "회고 코치 추천" 덧붙이기(`append-coach-tomorrow`). (2) `Todo's` property를 본문 Todos 칸의 최상위 할 일로 다시 쓰고 체크된 일에 취소선(`sync-prop --strike-done`). 그 밖의 본문 블록(사용자가 쓴 Tomorrow 포함)은 고치거나 지우지 않는다. TickTick 쓰기는 확정된 짝의 완료 처리뿐이다(다시 여는 것은 사용자가 고른 것만). 나머지 결과는 붙여넣을 정리본으로 출력한다
 - **로컬 쓰기는 Growth Log 하나다**(`growth-log.py`, Obsidian `03. Resources/Growth Log.md`). Step 6은 사용자가 요청할 때만 한다
 - **사용자가 하지 않은 말은 정리본과 Growth Log에 넣지 않는다.** 데이터는 질문의 근거로만 쓴다. Claude가 쓰는 곳은 사실 기록인 "오늘 한 일"과 제목으로 코치 판단임이 드러나는 "회고 코치 추천"뿐이다
 

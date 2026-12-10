@@ -3,7 +3,7 @@ name: task-coach
 description: |
   Task Manage 코치: 아침에 밤사이 인프라 이슈(Grafana OnCall 알럿), Gmail, 어제 Notion 회고
   (Try, Tomorrow, 회고 코치 추천, 미체크 할 일), Notion Task, 오늘 일정을 읽고 오늘 해야 할 일을
-  추출해 제안한다. 긴급 대응이 필요한 이슈를 맨 앞에 강조한다. 고른 항목만 오늘 Notion 일지 Todos에 넣는다.
+  추출해 제안한다. 긴급 대응이 필요한 이슈를 맨 앞에 강조한다. 오늘 이어 갈 후보 전체를 오늘 Notion 일지 Todos에 넣는다.
 
   반드시 이 에이전트로 위임(spawn)하는 경우 (호명 없어도):
   - "하루 시작", "daily start", "/daily:start", "오늘 할 것들 정리", "오늘 할 일 정리",
