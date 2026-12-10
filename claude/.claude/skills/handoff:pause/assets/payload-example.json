@@ -1,0 +1,27 @@
+{
+  "source": {"session_id": "...", "transcript": "/Users/.../<id>.jsonl"},
+  "tasks": [
+    {
+      "id": "artex-pentest-review",
+      "title": "ARTEX 사내 도입 검토",
+      "status": "in_progress | blocked | waiting | stale",
+      "cwd": "작업 위치가 세션 cwd와 다를 때만",
+      "goal": "무엇을 끝내면 이 작업이 끝나는가 (완료 조건)",
+      "background": "왜 시작했는가, 요청자와 요청 경로",
+      "context": "지금 어디까지 왔는가 (현재 상태 3~6줄)",
+      "history": ["시간 순 주요 흐름. 사용자가 방향을 바꾼 지점 포함"],
+      "decisions": [{"decision": "EKS 배포 비권장", "why": "Docker 소켓 필요, 공유 노드"}],
+      "findings": ["확인한 사실. 측정·문서로 확인한 것과 추정을 구분"],
+      "artifacts": [{"title": "PR #123", "url": "https://..."}, {"title": "리포트", "path": "/abs/path"}],
+      "files": ["수정했거나 읽어야 할 파일의 절대 경로"],
+      "refs": ["메모리 파일명, 이슈·티켓, Slack 스레드, 문서 URL"],
+      "open_questions": ["사용자 결정이 필요한 것, 미확인 사항"],
+      "pitfalls": ["다시 하면 안 되는 것, 실패한 시도, 사용자가 거절한 제안, 안전 분류기 중단 이력"],
+      "next": ["바로 다음 행동부터 순서대로. 첫 항목은 명령이나 파일 수준으로 구체적으로"],
+      "resume_prompt": "새 세션 첫 메시지로 붙여 넣을 문장. 인계 문서 경로와 첫 행동을 담는다"
+    }
+  ],
+  "completed": ["이번 세션에서 끝낸 일"],
+  "next": ["task에 속하지 않는 할 일"],
+  "notes": "전역 주의사항 (환경 문제, 접속 이슈 등)"
+}
