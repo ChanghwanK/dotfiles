@@ -1,7 +1,7 @@
 ---
 name: to-infra-implements
 description: |
-  확정된 인프라·대응(CVE, EOL, 만료)·트러블슈팅 해결 설계 Tech Spec을 환경별 단계로 나눠 변경, 사전 확인, 리뷰, PR, 검증 게이트, 관찰까지 진행한다. PR까지만 하고 머지·sync·apply는 사용자가 한다.
+  확정된 인프라·대응(CVE, EOL, 만료)·트러블슈팅 해결 설계 Tech Spec을 환경별 단계로 나눠 변경, 사전 확인, 리뷰, PR, 검증 게이트, 관찰까지 진행한다. PR까지만 하고 머지·sync·apply는 사용자가 한다. 스펙은 실행 폴더의 spec.md를 쓰고, Notion URL을 주면 결정은 Notion을 따른다(Notion에는 쓰지 않는다).
   사용 시점: (1) to-tech-spec으로 확정한 인프라 변경 실행, (2) 대응의 임시 차단·근본 조치 적용, (3) 원인 확정 트러블슈팅의 해결 적용, (4) 관찰 뒤 다음 단계 이어 하기.
   트리거 키워드: "인프라 구현", "스펙대로 적용", "대응 적용", "롤아웃 진행", "/to-infra-implements".
   비대상: 원인 미확인 조사(to-tech-spec), 업무 규칙 앱 코드(to-code-implements), 사후 리뷰(/code-review).
@@ -22,6 +22,7 @@ allowed-tools:
   - Bash(terraform validate *)
   - Bash(terraform plan *)
   - Bash(yamllint *)
+  - mcp__claude_ai_Notion__notion-fetch
 ---
 
 # to-infra-implements
@@ -39,11 +40,16 @@ allowed-tools:
 
 - 상태 파일: `<스펙 실행 폴더>/infra-state.md`. 새로 만들 때 `/Users/changhwan/.claude/skills/to-infra-implements/assets/state-template.md`를 복사한다. 이 문서에서 `<state_dir>`은 그 폴더다.
 - 스펙: 사실 기록(단계 표, 적용 결과, 검증 판정, 실행 중 새로 쓴 검증 명령)은 이 스킬이 스펙에 직접 쓰고 `python3 ~/.claude/skills/to-tech-spec/scripts/spec_tool.py render <실행 폴더>`로 HTML을 갱신한다. 설계가 바뀌어야 하면 직접 고치지 않고 `/to-tech-spec <실행 폴더>/spec.md`로 재개하라고 안내한다.
+- Notion 스펙(선택): 사람이 다듬은 최종본이 Notion에 있으면 결정의 기준은 Notion이다. 읽기만 하고 Notion에는 쓰지 않는다. 실행 기록(단계 표, 적용 결과, 검증 판정)은 위 `spec.md`와 상태 파일에 남긴다.
 - 리뷰 에이전트 `to-infra-implements-reviewer`: 세션 시작 때 로드되므로 목록에 없으면 새 세션이 필요하다고 알린다.
 
 ## 준비
 
 1. 스펙을 찾는다. 사용자가 준 경로, 없으면 `~/.claude/tech-spec-runs/` 안에서 slug·제목이 맞는 후보를 보이고 고르게 한다.
+   - Notion URL을 함께 받으면 `notion-fetch`로 읽는다. 실행 폴더를 받지 못했으면 Notion 제목으로 `tech-spec-runs/` 후보를 찾아 고르게 하고, 없으면 Notion만으로 진행한다(단계 표는 4에서 만든다).
+   - Notion과 `spec.md`의 결정(대상 리소스, 접근 방식, 순서, 남기는 것, 관찰 기간, 롤백 방법)을 대조한다. 다르면 Notion을 따르고, 차이를 상태 파일 "Notion과 다른 점"에 적은 뒤 사용자에게 한 번 보인다. 그 차이가 단계 표의 행(대상, 순서, 통과 기준, 롤백)을 바꾸면 `spec.md`의 단계 표를 Notion에 맞게 고치고 확인받는다. 설계 판단 자체가 바뀌어야 하면(새 대안, 위험 크기 변화) 멈추고 to-tech-spec 재개를 안내한다
+   - Notion에 없는 실행 정보(단계 표, 변경 파일 지도, Blast radius, 롤백 시간)는 `spec.md`에서 가져온다. Notion에서 빠졌다는 이유만으로 그 단계를 없애지 않는다
+   - 이어 하기(3)에서도 Notion URL이 상태 파일에 있으면 다시 읽어 마지막 대조 뒤 바뀐 결정이 있는지 본다
 2. 트러블슈팅이 `단계: 조사 중`이거나 핵심 문제가 `(원인 미확인)`이면 실행할 변경이 없으므로 멈추고, "`/to-tech-spec <실행 폴더>/spec.md`로 재개해 원인 규명을 이어 가고, `단계: 해결 설계 중`이 되면 다시 부른다"고 절대 경로와 함께 안내한다.
 3. 상태 파일이 있으면 이어 하기다. 첫 미완료 행과 상태(작성 중, PR 열림, 적용 대기, 관찰 중)를 읽는다. 관찰 중인데 "다음 확인 시각" 전이면 남은 시간을 알리고 지금 확인할지 묻는다.
    - 상태 파일이 없는데 스펙의 적용 결과나 Todo에 이미 적용된 행이 있으면 그것으로 행 상태를 채워 만든다.
