@@ -22,8 +22,7 @@ ROOT = pathlib.Path.home() / ".claude"
 CANON = ROOT / "docs/hypothesis-first.md"
 POINTER = re.compile(r'hypothesis-first\.md`? "문제"')
 SECTION = "## 문제"
-SUBSECTIONS = ["### 원칙", "### 구성 요소", "### 줄여 쓰는 경우", "### 문제 검증 게이트",
-               "### 현상과 문제 가르기", "### 문제 점검 질문", "### 창구별 배치"]
+SUBSECTIONS = ["### 원칙", "### 구성 요소", "### 줄여 쓰는 경우", "### 문제 검증 게이트", "### 창구별 배치"]
 FILE_LIST_MARK = "포인터를 두는 파일"
 STALE = ["경계·장치·절차의 결함을 현재형으로 쓴다", "표준 용어(장애 격리 실패"]
 GATE_ROW = re.compile(r"^\|\s*[AG][1-5]\s*\|", re.M)

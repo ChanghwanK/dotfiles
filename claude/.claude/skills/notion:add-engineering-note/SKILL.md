@@ -94,7 +94,7 @@ python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py read
 
 1. 아래 인터뷰 의제를 출력한다. `/grill-me`는 대화 맥락으로 인터뷰하므로, 의제가 대화에 있어야 질문에 반영된다.
    이미 확정된 축은 "확정됨"으로 표시하고 뺀다.
-   - 문제·근본 원인: 현상이 아니라 핵심 문제인가(`~/.claude/docs/hypothesis-first.md` "문제"의 "현상과 문제 가르기", "문제 점검 질문")
+   - 문제·근본 원인: 현상이 아니라 핵심 문제인가(`~/.claude/docs/hypothesis-first.md` "문제"의 "원칙")
    - Before → After: 같은 축으로 대응되는가
    - Goals / Key Result / Non Goals: Goals는 개선 뒤의 모습인가, 작업 유형에 맞는 칸(Key Result 또는 완료 기준)을 골랐는가, Key Result는 지표 하나·목표값 하나의 제목과 구체 기준을 갖췄는가, 범위 경계가 분명한가(구분 정본: `task:keyresult` 스킬)
    - 설계 선택: 결정마다 이유와 기각한 대안이 있는가
