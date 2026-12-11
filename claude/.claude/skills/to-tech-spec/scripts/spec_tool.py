@@ -171,6 +171,9 @@ def lint_text(text: str) -> dict:
             if term in l:
                 warnings.append(f"{i}행: 어색한 표현 '{term}' → '{better}'")
     errors += details_errors(body)
+    body_chars = len(re.sub(r"<details[\s\S]*?</details>", "", text))
+    if body_chars > 15000:
+        warnings.append(f"본문(토글 제외)이 {body_chars}자다. spec-format \"분량\" 기준을 넘는지 보고 줄일 곳을 제안한다")
     sec = sections(text)
     undecided_h3, undecided_inline = collect_undecided(body)
     stats = {
@@ -180,6 +183,7 @@ def lint_text(text: str) -> dict:
         "basis_toggles": len(BASIS_SUMMARY_RE.findall(text)),
         "unconfirmed_cause": len(re.findall(r"\(원인 미확인\)", text)),
         "chars": len(text),
+        "body_chars": body_chars,
     }
     return {"ok": not errors, "errors": errors, "warnings": warnings, "stats": stats}
 
