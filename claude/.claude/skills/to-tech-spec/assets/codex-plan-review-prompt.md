@@ -16,7 +16,7 @@ Review both the material and the plan. Report a problem when:
 
 Severity:
 - `blocker`: a factual error or broken mechanism the plan's main decision rests on, or a goal that does not close the problem.
-- `major`: a missing alternative, risk, material or verification gap that would change a decision or the rollout.
+- `major`: a missing alternative, risk, material or verification gap that would change a decision or the rollout. Count a verification gap only when you can name the point where this work can fail or the path by which it breaks normal behavior. Do not ask for more checks, longer observation, or a written justification of a method otherwise.
 - `minor`: precision or clarity; would not change any decision.
 
 Only report problems you can point to in the files or in a source you opened. Do not judge writing style. Do not invent requirements beyond the plan's stated goal; if something is clearly a later phase, leave it out.
