@@ -191,11 +191,34 @@ AWKWARD_TERMS = {
 }
 
 
+DIAGRAM_MAX = 6  # spec-format "다이어그램" 등급별 상한 중 가장 큰 값(prod). 등급 비교는 Claude가 한다
+MERMAID_OPEN_RE = re.compile(r"^(\s*)(```|~~~)\s*mermaid\b")
+IMAGE_RE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)")
+
+
+def mermaid_blocks(text: str) -> list[tuple[int, int, bool]]:
+    """mermaid 펜스 목록: (시작 줄, 끝 줄, 들여쓰기 여부). 줄 번호는 1부터. 들여 쓴 펜스는 목록 안이라 렌더되지 않는다."""
+    blocks, lines, i = [], text.splitlines(), 0
+    while i < len(lines):
+        m = MERMAID_OPEN_RE.match(lines[i])
+        if not m:
+            i += 1
+            continue
+        fence, j = m.group(2), i + 1
+        while j < len(lines) and not lines[j].strip().startswith(fence):
+            j += 1
+        blocks.append((i + 1, min(j, len(lines) - 1) + 1, bool(m.group(1))))
+        i = j + 1
+    return blocks
+
+
 def lint_text(text: str) -> dict:
     """렌더 전 깨짐만 확인한다. 형식과 내용 품질은 함께 쓰기 대화와 리뷰가 본다.
 
-    errors: `<details>` 순서·짝 불일치(토글이 깨진다), em dash(전역 하드 가드레일).
-    warnings: 목록 들여쓰기가 4칸 배수가 아님(중첩 목록이 깨진다), 어색한 표현(AWKWARD_TERMS).
+    errors: `<details>` 순서·짝 불일치(토글이 깨진다), em dash(전역 하드 가드레일, mermaid 라벨 포함),
+            들여 쓴 mermaid 펜스(목록 안이라 그림 대신 코드로 찍힌다).
+    warnings: 목록 들여쓰기가 4칸 배수가 아님(중첩 목록이 깨진다), 어색한 표현(AWKWARD_TERMS),
+              그림 수가 DIAGRAM_MAX 초과.
     stats: 미정 배너와 최종 보고에 쓰는 집계.
     """
     errors, warnings = [], []
@@ -210,7 +233,23 @@ def lint_text(text: str) -> dict:
             if term in l:
                 warnings.append(f"{i}행: 어색한 표현 '{term}' → '{better}'")
     errors += details_errors(body)
-    body_chars = len(re.sub(r"<details[\s\S]*?</details>", "", text))
+    blocks = mermaid_blocks(text)
+    all_lines = text.splitlines()
+    in_mermaid = set()
+    for start, end, indented in blocks:
+        if indented:
+            errors.append(f"{start}행: mermaid 펜스가 들여쓰기돼 있다(목록 안이면 그림 대신 코드로 찍힌다). 목록 밖 최상위로 옮긴다")
+        for n in range(start, end + 1):
+            in_mermaid.add(n)
+            if "\u2014" in all_lines[n - 1]:
+                errors.append(f"{n}행: em dash(U+2014) 사용 (mermaid 라벨)")
+    images = [m.group(1) for i, l in body for m in IMAGE_RE.finditer(l)]
+    diagrams = len(blocks) + len(images)
+    if diagrams > DIAGRAM_MAX:
+        warnings.append(f"그림이 {diagrams}개다(mermaid {len(blocks)}, 이미지 {len(images)}). spec-format \"다이어그램\" 등급별 상한을 넘는지 보고 뺄 그림을 제안한다")
+    # 토글과 mermaid 펜스는 분량에서 뺀다. 그림 수는 위 상한이 따로 막는다
+    no_mermaid = "\n".join(l for n, l in enumerate(all_lines, 1) if n not in in_mermaid)
+    body_chars = len(re.sub(r"<details[\s\S]*?</details>", "", no_mermaid))
     if body_chars > 15000:
         warnings.append(f"본문(토글 제외)이 {body_chars}자다. spec-format \"분량\" 기준을 넘는지 보고 줄일 곳을 제안한다")
     sec = sections(text)
@@ -223,6 +262,7 @@ def lint_text(text: str) -> dict:
         "unconfirmed_cause": len(re.findall(r"\(원인 미확인\)", text)),
         "chars": len(text),
         "body_chars": body_chars,
+        "diagrams": {"mermaid": len(blocks), "images": len(images)},
     }
     return {"ok": not errors, "errors": errors, "warnings": warnings, "stats": stats}
 
@@ -307,9 +347,11 @@ def render_markdown(md_text: str) -> tuple[str, str]:
         return f'<li class="task">{m.group(1) or ""}<input type="checkbox" disabled{checked} aria-label="할 일">'
 
     body = re.sub(r"<li>(<p>)?\[([ xX])\]\s?", task, body)
-    # mermaid 펜스는 Artifact가 기본 렌더하는 <pre class="mermaid">로 바꾼다
+    # mermaid 펜스는 Artifact가 기본 렌더하는 <pre class="mermaid">로 바꾸고, Notion으로 옮길 원문을 접힌 토글로 붙인다
     body = re.sub(r'<pre><code class="language-mermaid">(.*?)</code></pre>',
-                  lambda m: f'<div class="diagram"><pre class="mermaid">{m.group(1)}</pre></div>', body, flags=re.S)
+                  lambda m: (f'<div class="diagram"><pre class="mermaid">{m.group(1)}</pre></div>'
+                             f'<details class="mermaid-src"><summary>mermaid 원문 (Notion mermaid 코드 블록에 붙여넣기)</summary>'
+                             f'<pre><code>{m.group(1)}</code></pre></details>'), body, flags=re.S)
     # 근거 표기 [@c123] → 작은 위첨자 칩
     body = re.sub(r"\[@(c\d{3})\]", r'<sup class="cite" title="research claim \1">\1</sup>', body)
     body = re.sub(r"<table>", '<div class="table-wrap"><table>', body)
@@ -363,14 +405,13 @@ def slug_ko(value: str, separator: str) -> str:
     return re.sub(r"[\s]+", separator, value) or "section"
 
 
-def embed_images(body: str, run: Path) -> tuple[str, int, list[str]]:
-    """로컬 이미지 경로를 data URI로 바꾼다(Artifact는 로컬 파일을 못 읽는다)."""
+def embed_images(body: str, run: Path) -> tuple[str, list[str], list[str]]:
+    """로컬 이미지 경로를 data URI로 바꾼다(Artifact는 로컬 파일을 못 읽는다). (본문, 넣은 파일 절대 경로, 못 찾은 경로)."""
     import base64  # noqa: PLC0415
     import mimetypes  # noqa: PLC0415
-    embedded, missing = 0, []
+    embedded, missing = [], []
 
     def repl(m: re.Match) -> str:
-        nonlocal embedded
         src = html.unescape(m.group(1))
         if src.startswith(("http://", "https://", "data:")):
             return m.group(0)
@@ -381,7 +422,7 @@ def embed_images(body: str, run: Path) -> tuple[str, int, list[str]]:
             missing.append(src)
             return m.group(0)
         mime = mimetypes.guess_type(path.name)[0] or "image/png"
-        embedded += 1
+        embedded.append(str(path.resolve()))
         return f'src="data:{mime};base64,{base64.b64encode(path.read_bytes()).decode()}"'
 
     body = re.sub(r'src="([^"]+)"', repl, body)
@@ -426,7 +467,9 @@ def cmd_render(a) -> int:
     is_spec = bool(objective)  # 브리핑처럼 Objective가 없는 문서는 스펙 전용 검사를 건너뛴다
     structure = check_html_structure(page, text if is_spec else "", is_spec)
     out({"html": str(dest), "bytes": dest.stat().st_size, "title": title, "objective": bool(objective), "review_round": rnd,
-         "images_embedded": embedded, "images_missing": missing, "structure": structure})
+         "images_embedded": len(embedded), "images_missing": missing,
+         # Notion으로 옮길 때: PNG는 직접 업로드, mermaid는 spec.md 원문을 Notion mermaid 코드 블록으로
+         "diagrams": {"mermaid": len(mermaid_blocks(text)), "png_files": embedded}, "structure": structure})
     return 0  # 구조 검사는 경고만 싣는다. 렌더를 멈추지 않는다
 
 
