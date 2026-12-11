@@ -14,6 +14,7 @@ allowed-tools:
   - Agent
   - Skill
   - Bash(bash /Users/changhwan/.claude/skills/to-code-implements/scripts/worktree.sh *)
+  - mcp__claude_ai_Notion__notion-fetch
 ---
 
 # to-code-implements
@@ -98,6 +99,7 @@ bash /Users/changhwan/.claude/skills/to-code-implements/scripts/worktree.sh comp
 
 1. 결정을 찾는다. 찾으면 어느 문서를 쓸지 한 줄로 확인한다.
    - 사용자가 준 경로. Artifact 링크면 대응하는 `~/.claude/tech-spec-runs/*/spec.md`를 찾아 읽고, 없을 때만 Artifact 도구의 read를 쓴다.
+   - tech spec의 최종본 위치: Notion URL을 받았거나 실행 폴더 `run.json`의 `final`이 `notion`이면(URL은 `notion_url`) Notion이 유일한 출처다. `notion-fetch`로 읽고 0단계 항목은 Notion에서 가져온다. `spec.md`는 초안이라 결정 출처로 쓰지 않고 고치지도 않는다. Notion에 없는 세부(QA 번호, 파일 경로, 명령)만 참고로 가져오고, 가져온 항목에 `(초안에서)`를 붙여 한 번 확인받는다. `spec.md`가 Notion과 다른 결정을 담고 있으면 가져오지 않는다
    - 레포 기술 문서 (예: `llm/specs/<slug>.md`)
    - `~/.claude/tech-spec-runs/*/spec.md` 중 이 기능과 slug·제목이 맞는 것 (여러 개면 후보를 보이고 고르게 한다)
 2. 아래 항목을 채운다. 문서에서 가져온 항목은 출처(문서 경로와 절)를 붙인다.
@@ -207,7 +209,7 @@ bash /Users/changhwan/.claude/skills/to-code-implements/scripts/worktree.sh comp
    - 0단계 범위(출처 포함)와 판단의 주인 표(최종)
    - 단계별 결과: 1단계 동작 테스트, 2·4단계에서 고친 냄새, Reviewer 판정과 처리(고친 것, 반박한 것과 근거, 남긴 것)
    - 바뀐 파일 목록, 검사 결과(기준선 대비), QA 시나리오 번호별 결과
-   - spec에 옮길 구현 중 이슈: 설계가 뒤집힌 곳, spec 책임 경계와 다른 판단의 주인 (tech spec "작업 기록"의 I 번호 후보). 이슈가 있고 0단계 출처가 tech spec이면 `/to-tech-spec <실행 폴더>/spec.md`로 같은 스펙을 재개해 반영하라고 절대 경로와 함께 안내한다
+   - spec에 옮길 구현 중 이슈: 설계가 뒤집힌 곳, spec 책임 경계와 다른 판단의 주인 (tech spec "작업 기록"의 I 번호 후보). 이슈가 있고 0단계 출처가 tech spec이면 `/to-tech-spec <실행 폴더>/spec.md`로 같은 스펙을 재개해 반영하라고 절대 경로와 함께 안내한다. 출처가 Notion 최종본이면 이슈를 묶어 보이고 Notion에 옮기는 것은 사용자에게 맡긴다
    - 결함 후보: 상태 파일 "결함 후보"의 항목 (없으면 "없음")
    - 미확인 항목: 테스트 미실행, 비교 불가 기준선, 미검증 최종 보장, 리뷰 미실행·리뷰 미검증 수정, 밟지 못한 시나리오, 화면 미확인
    - 구현 단위로 나눴으면 이제 시작할 수 있는 단위: 구현 단위 표의 "먼저 끝나야 할 단위"와 다른 단위의 상태 파일로 판정한다. 다음 단위는 새 세션에서 시작하라고 안내한다. 구현 단위 표가 `units.md`에만 있으면 원래 문서(tech spec, 레포 기술 문서)에 옮길지 제안한다. 레포 문서는 직접 고치지 않는다.

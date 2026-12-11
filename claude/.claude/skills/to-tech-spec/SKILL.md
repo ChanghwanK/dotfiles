@@ -4,7 +4,7 @@ description: |
   인프라/DevOps·트러블슈팅·기능 개발·대응(CVE, EOL, 만료) Tech Spec을 사용자와 함께 쓰는 스킬. 배경 파악 → 문제 정의 → Objective와 목표·성공 기준 → 해결 방법 찾기
   (research:deep 자율 실행 후 후보 비교, 사용자가 선택) → 설계·구현 작성 → 검토의 6단계를 사용자가 "넘어가자"고 할 때마다 진행한다.
   섹션마다 초안을 보이고 약한 곳을 짚어 반복해 다듬으며, 리서치와 고민은 근거와 고민 토글로 남기고, 사용자가 원할 때마다 codex·Claude 리뷰를
-  돌린다. 결과는 HTML Artifact로 낸다(Notion에는 쓰지 않는다. 옮기는 것은 사용자).
+  돌린다. 결과는 HTML Artifact로 낸다(Notion에는 쓰지 않는다. 옮기는 것은 사용자이고, 옮기면 마무리에서 기록해 Notion을 최종본으로 둔다).
   사용 시점: (1) 인프라 변경 계획 수립, (2) 설계 의사결정 구조화, (3) 트러블슈팅 조사와 해결 설계, (4) 대화 내용을 스펙으로 정리,
   (5) notion:add-engineering-note가 /grill-me 인터뷰 뒤 호출(eng-note 모드).
   트리거 키워드: "tech spec", "테크 스펙", "기술 스펙", "스펙 문서", "tech-spec 작성", "/to-tech-spec".
@@ -125,6 +125,7 @@ allowed-tools:
    원인을 모르면 H1 아래에 `단계:` 줄을 둔다. 이 판정은 6에서 구성과 함께 사용자에게 제안하고 확인받는다. Claude가 혼자 확정하지 않는다
 3. 제목(H1)과 slug를 정하고 실행 폴더를 만든다. 연결된 Task가 있으면 Task 제목과 대응되게 짓는다
    - 기존 스펙을 보강하는 작업이면 init하지 않고 그 폴더로 재개한다(`spec.md`, `adjudication.md`, `run.json`을 읽는다). 기존 스펙 작업으로 보는 경우: 사용자나 다른 스킬(예: to-infra-implements)이 실행 폴더나 `spec.md` 경로를 넘긴 경우, 대화의 주제가 `~/.claude/tech-spec-runs/` 안의 폴더 slug·제목과 맞는 경우. 맞는 후보가 여럿이면 보이고 고르게 한다
+   - run.json의 `final`이 `notion`이면 `spec.md`는 초안이고 최종본은 `notion_url`이다. 재개 전에 이를 알리고, 설계 변경을 Notion에 직접 할지(사용자) `spec.md`에서 다듬어 다시 옮길지 묻는다. 다시 옮기기로 하면 마무리에서 `set-final`을 다시 돌린다
    - 재개하면 1단계의 나머지는 바뀐 사실만 다시 확인하고, 스펙의 상태에 맞는 단계로 간다(예: 트러블슈팅에서 원인이 확정됐으면 2단계 1로 돌아가 다시 쓰고 `단계:` 줄을 갱신한다)
    ```bash
    python3 $S init <slug> --title "<제목>"            # 출력 경로가 {run_dir}
@@ -287,10 +288,16 @@ KR이 수단의 사용률이면 문제 지표로 바꾸자고 제안한다(수�
 사용자가 끝내자고 하면 한 번 보고한다.
 
 1. 최종본 Artifact 링크(같은 경로로 마지막으로 재게시한 것)와 `spec.md` 전문. **전문은 여기서 한 번만 붙인다**
-2. 사용자가 정해야 할 것: lint의 `stats.undecided_h3`와 본문 `(미정: ...)` 항목을 판단 기준과 추천과 함께. 마지막 `reviews`의
+2. 최종본 위치를 정한다. 최종본을 Notion으로 옮길지 묻는다(eng-note 모드는 묻지 않는다. Notion 저장은 호출한 스킬이 한다)
+   - 옮겼거나 옮길 거라면 URL을 받아 기록하고, render 후 같은 경로로 재게시한다. `spec.md` H1 아래와 HTML 맨 위에 "초안, 최종본은 Notion" 배너가 붙고, 실행 스킬은 run.json을 보고 Notion만 스펙으로 쓴다
+     ```bash
+     python3 $S set-final {run_dir} --notion <URL>
+     ```
+   - 아직 URL이 없으면 옮긴 뒤 위 명령을 돌리라고 절대 경로와 함께 안내한다
+3. 사용자가 정해야 할 것: lint의 `stats.undecided_h3`와 본문 `(미정: ...)` 항목을 판단 기준과 추천과 함께. 마지막 `reviews`의
    `unresolved_blocker_major`와 `on_hold_blocker_major`도 쓴다. 없으면 생략
-3. 실행으로 넘기는 안내 한 줄을 실행 폴더의 절대 경로와 함께 쓴다. 인프라·대응·트러블슈팅(`단계: 해결 설계 중` 이후)은 `/to-infra-implements <실행 폴더>/spec.md`(단계 표를 한 행씩, PR까지), 기능 개발은 `/to-code-implements <실행 폴더>/spec.md`(구현 단위 표가 있으면 단위 번호와 함께). 트러블슈팅 조사 중이면 넘기지 않는다
-4. 마지막 줄에 회고 권장 문구를 그대로 붙인다(eng-note 모드에서는 호출한 스킬이 붙이므로 생략):
+4. 실행으로 넘기는 안내 한 줄을 실행 폴더의 절대 경로와 함께 쓴다. run.json의 `final`이 `notion`이면 `<실행 폴더>/spec.md` 대신 `<Notion URL> <실행 폴더>`를 넘긴다(실행 폴더는 참고 자료로만 읽힌다). 인프라·대응·트러블슈팅(`단계: 해결 설계 중` 이후)은 `/to-infra-implements <실행 폴더>/spec.md`(단계 표를 한 행씩, PR까지), 기능 개발은 `/to-code-implements <실행 폴더>/spec.md`(구현 단위 표가 있으면 단위 번호와 함께). 트러블슈팅 조사 중이면 넘기지 않는다
+5. 마지막 줄에 회고 권장 문구를 그대로 붙인다(eng-note 모드에서는 호출한 스킬이 붙이므로 생략):
    `작업을 마치면 /task:review로 성과 측정, PAR, 성장 회고를 남겨 두세요(개인 Task 본문에 저장됩니다).`
 
 **eng-note 모드의 매핑**: `notion:add-engineering-note`가 호출했을 때만 아래 sections 키로 옮긴 결과를 돌려준다. 저장과 출력은 호출한 스킬이 한다(중복 출력 방지).

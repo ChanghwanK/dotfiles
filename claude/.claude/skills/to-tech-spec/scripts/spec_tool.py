@@ -5,6 +5,7 @@
   spec_tool.py link-research <run_dir> <research_run>   research:deep 실행 폴더를 research/로 연결
   spec_tool.py lint <run_dir>                          렌더 전 깨짐 검사(토글 순서·짝, em dash, 목록 들여쓰기)
   spec_tool.py render <run_dir> [--round N]            spec.md → spec.html (--round 기본값: run.json의 마지막 리뷰 라운드)
+  spec_tool.py set-final <run_dir> --notion <URL>      최종본을 Notion으로 기록(run.json final·notion_url, spec.md H1 아래 초안 배너)
   spec_tool.py snapshot <run_dir> --round N            spec.md → history/spec-rN.md (있으면 거부)
   spec_tool.py snapshot <run_dir> --draft              spec.md → history/draft-<시각>.md
   spec_tool.py reviews <run_dir> --stage plan|spec --round N
@@ -30,6 +31,8 @@ RUNS = Path.home() / ".claude" / "tech-spec-runs"
 UNDECIDED_RE = re.compile(r"\(미정(:[^)]*)?\)")
 BASIS_SUMMARY_RE = re.compile(r"<summary>\s*근거와 고민([^<]*)</summary>")
 OBJECTIVE_RE = re.compile(r"^>\s*\[!objective\]\s*(.+)$", re.IGNORECASE)
+FINAL_BANNER = "> 초안입니다. 최종본은 Notion: {url}"
+FINAL_BANNER_RE = re.compile(r"^>\s*초안입니다\. 최종본은 Notion:")
 SEVERITIES = ("blocker", "major", "minor")
 # render가 치환하는 템플릿 자리표시자. 렌더 뒤에 남으면 템플릿과 렌더 코드가 어긋난 것이다
 PLACEHOLDERS = ("TITLE", "OBJECTIVE", "META", "TOC", "DECISIONS", "BODY", "FOOTER")
@@ -109,13 +112,49 @@ def cmd_init(a) -> int:
         (run / sub).mkdir(parents=True)
     (run / "run.json").write_text(json.dumps({"title": a.title, "slug": a.slug,
                                               "created": dt.datetime.now().isoformat(timespec="seconds"),
-                                              "artifact_url": "", "research_run": "", "review_round": 0},
+                                              "artifact_url": "", "research_run": "", "review_round": 0,
+                                              "final": "artifact", "notion_url": ""},
                                              ensure_ascii=False, indent=1), encoding="utf-8")
     (run / "adjudication.md").write_text(
         "# 리뷰 판정 기록\n\n형식: `issue_id | 수용 / 기각 / 보류 | 근거 | 반영 위치`\n"
         "반영 위치는 수용한 지적을 spec.md에 반영한 뒤 채운다. 비어 있으면 미반영으로 센다\n\n", encoding="utf-8")
     print(run)
     return 0
+
+
+def cmd_set_final(a) -> int:
+    """최종본이 Notion으로 옮겨졌음을 기록한다. 실행 스킬이 run.json으로 스펙 위치를 정하고, 초안에도 표시가 남게 한다.
+    다시 돌려도 결과가 같다(배너는 한 줄만 두고 URL만 바꾼다)."""
+    run = run_path(a.run_dir)
+    url = a.notion.strip()
+    if not url.startswith("http"):
+        sys.exit(f"Notion URL이 아니다: {url}")
+    meta_path = run / "run.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta["final"], meta["notion_url"] = "notion", url
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    spec = run / "spec.md"
+    lines = spec.read_text(encoding="utf-8").splitlines()
+    kept: list[str] = []
+    for ln in lines:
+        if FINAL_BANNER_RE.match(ln):
+            if kept and kept[-1] == "":  # 넣을 때 함께 넣은 앞 빈 줄도 뺀다. 본문의 다른 빈 줄은 건드리지 않는다
+                kept.pop()
+            continue
+        kept.append(ln)
+    h1 = next((i for i, ln in enumerate(kept) if ln.startswith("# ")), -1)
+    kept[h1 + 1:h1 + 1] = ["", FINAL_BANNER.format(url=url)]
+    spec.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    out({"final": "notion", "notion_url": url, "spec": str(spec)})
+    return 0
+
+
+def final_banner(meta: dict) -> str:
+    if meta.get("final") != "notion" or not meta.get("notion_url"):
+        return ""
+    url = html.escape(meta["notion_url"], quote=True)
+    return (f'<div class="final-banner"><span class="label">초안</span>'
+            f'최종본은 Notion: <a href="{url}">{url}</a></div>\n  ')
 
 
 def cmd_link_research(a) -> int:
@@ -359,6 +398,8 @@ def cmd_render(a) -> int:
         if line.startswith("# ") and title == "Tech Spec":
             title = line[2:].strip()
             continue
+        if FINAL_BANNER_RE.match(line):  # HTML 배너는 run.json으로 넣으므로 본문에서 뺀다
+            continue
         m = OBJECTIVE_RE.match(line)
         if m and not objective:
             objective = m.group(1).strip()
@@ -378,7 +419,7 @@ def cmd_render(a) -> int:
     if a.label:
         meta_html = f'<span class="chip yellow">{html.escape(a.label)}</span>\n    ' + meta_html
     page = (tmpl.replace("{{TITLE}}", html.escape(title)).replace("{{OBJECTIVE}}", html.escape(objective))
-            .replace("{{META}}", meta_html).replace("{{TOC}}", toc).replace("{{DECISIONS}}", undecided_banner(body))
+            .replace("{{META}}", meta_html).replace("{{TOC}}", toc).replace("{{DECISIONS}}", final_banner(meta) + undecided_banner(body))
             .replace("{{BODY}}", body).replace("{{FOOTER}}", footer))
     dest = run / (a.out or "spec.html")
     dest.write_text(page, encoding="utf-8")
@@ -683,6 +724,7 @@ def main() -> int:
     s.add_argument("--src", default="", help="run_dir 기준 원본(md), 기본 spec.md")
     s.add_argument("--out", default="", help="run_dir 기준 출력(html), 기본 spec.html")
     s.add_argument("--label", default="", help="메타 줄 맨 앞 칩(예: 초안)"); s.set_defaults(func=cmd_render)
+    s = sub.add_parser("set-final"); s.add_argument("run_dir"); s.add_argument("--notion", required=True); s.set_defaults(func=cmd_set_final)
     s = sub.add_parser("snapshot"); s.add_argument("run_dir"); s.add_argument("--round", type=int, default=None)
     s.add_argument("--plan", action="store_true", help="plan.md → history/plan-vN.md")
     s.add_argument("--draft", action="store_true", help="리뷰와 무관한 보관: spec.md → history/draft-<시각>.md")
