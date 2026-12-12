@@ -1,6 +1,6 @@
 # 백엔드 형태 (규칙)
 
-정본 "판단의 자리" 절의 "패러다임별 형태" 표를 백엔드에서 쓰는 방법 중 표에 없는 것만 적는다. 사례는 `backend-examples.md`에 있다.
+정본(`principle-decision-placement`)의 "패러다임별 형태" 표를 백엔드에서 쓰는 방법 중 표에 없는 것만 적는다. 사례는 `backend-examples.md`에 있다.
 
 ## 판단 코드
 

@@ -18,7 +18,7 @@ allowed-tools:
 
 # to-code-implements
 
-먼저 동작하게 만들고, 그 동작을 지키는 테스트를 고정한 뒤, 판단을 제자리로 옮긴다. 규칙의 정본은 `~/.claude/docs/code-quality-convention.md`의 "판단의 자리: 흐름 코드와 도메인 코드"와 "4. 테스트 코드 기준"이다. 레포의 규칙 문서(`CLAUDE.md`, `CODE_CONVENTION.md` 등)가 있으면 그쪽이 우선이다.
+먼저 동작하게 만들고, 그 동작을 지키는 테스트를 고정한 뒤, 판단을 제자리로 옮긴다. 규칙의 정본은 원칙 Decision Placement(`~/workspace/cstack/cstack/skills/principle-decision-placement/SKILL.md`)와 Behavior Tests(`~/workspace/cstack/cstack/skills/principle-behavior-tests/SKILL.md`)이고, 시작할 때 두 본문을 끝까지 읽는다. 그 밖의 원칙은 `agentic-mode`의 Principles에서 해당하는 것만 읽는다. 레포의 규칙 문서(`CLAUDE.md`, `CODE_CONVENTION.md` 등)가 있으면 그쪽이 우선이다.
 
 ## 멈춤
 
@@ -36,4 +36,4 @@ allowed-tools:
 2. **리팩터링**: 판단을 그 판단이 의존하는 데이터의 주인으로 옮기고, 흐름 코드에 업무 분기를 남기지 않는다. 진단은 `references/smells.md`와 형태별 reference(`backend.md`, `frontend.md`)로 한다. 사례가 필요하면 `*-examples.md`를 읽는다. 옮긴 뒤 `git diff <1단계 커밋> -- <동작 테스트 파일>`에 단언 변경이 없어야 한다.
 3. **리뷰**: `to-code-implements-reviewer`를 띄운다. diff, spec 규칙, 레포 규칙 문서만 넘기고 구현 의도와 버린 대안은 넘기지 않는다.
 4. **반영**: 지적마다 고치거나 코드 줄을 인용해 반박한다. 고쳤으면 고친 부분만 3단계를 다시 돈다(3↔4 최대 2회, 남은 지적은 보고로).
-5. **QA와 보고**: 전체 검사를 기준선과 비교하고 QA 시나리오를 번호대로 밟는다. 보고에는 바뀐 파일, 검사·QA 결과, spec과 달라진 결정, 확인하지 못한 것을 쓴다.
+5. **QA와 보고**: 전체 검사를 기준선과 비교하고 QA 시나리오를 번호대로 밟는다. 보고에는 바뀐 파일, 검사·QA 결과, 적용한 원칙과 그 원칙이 바꾼 결정, spec과 달라진 결정, 확인하지 못한 것을 쓴다.

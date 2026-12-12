@@ -1,6 +1,6 @@
 # 프론트엔드 형태 (규칙)
 
-정본 "판단의 자리" 절을 프론트엔드에서 쓰는 방법 중 정본에 없는 것만 적는다. 사례는 `frontend-examples.md`에 있다. 예시는 React지만 자리는 프레임워크와 무관하다(Vue의 `computed`, Svelte의 `$derived`도 "파생"의 자리다).
+정본(`principle-decision-placement`)을 프론트엔드에서 쓰는 방법 중 정본에 없는 것만 적는다. 사례는 `frontend-examples.md`에 있다. 예시는 React지만 자리는 프레임워크와 무관하다(Vue의 `computed`, Svelte의 `$derived`도 "파생"의 자리다).
 
 ## 흐름과 판단의 자리
 
