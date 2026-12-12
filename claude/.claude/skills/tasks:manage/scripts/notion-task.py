@@ -413,23 +413,6 @@ def _image_blocks(images):
     return blocks
 
 
-def _note_reminder_callout():
-    # 템플릿 없이 만드는 경로(--simple, 구 --body)에서만 쓴다. 템플릿 경로는 템플릿의 버튼이 대신한다.
-    return {
-        "object": "block",
-        "type": "callout",
-        "callout": {
-            "rich_text": [
-                {"type": "text", "text": {"content": "업무 노트 작성하기\n"}, "annotations": {"bold": True}},
-                {"type": "text", "text": {"content": "Engineering DB에서 이 Task를 연결하여 업무 노트를 작성하세요."},
-                 "annotations": {"color": "gray"}},
-            ],
-            "icon": {"type": "emoji", "emoji": "📝"},
-            "color": "blue_background",
-        },
-    }
-
-
 def native_toc_callout():
     """템플릿과 같은 📌 콜아웃 + 네이티브 목차 블록. heading 이름과 무관하게 Notion이 자동 갱신한다."""
     return {
@@ -607,9 +590,9 @@ def cmd_create_task(args):
         legacy_blocks = markdown_to_blocks(legacy_body_md)
         has_headings = any(b.get("type", "").startswith("heading_") for b in legacy_blocks)
         toc = [{"object": "block", **placeholder_callout()}] if has_headings else []
-        body_blocks = toc + legacy_blocks + [_note_reminder_callout()] + image_blocks
+        body_blocks = toc + legacy_blocks + image_blocks
     else:  # --simple
-        body_blocks = [_note_reminder_callout()] + image_blocks
+        body_blocks = image_blocks
 
     if result is None:
         result = notion_request(token, "POST", "/pages", {"parent": parent, "properties": properties})
@@ -942,7 +925,7 @@ def _split_text_content(content):
             for i in range(0, len(content), _NOTION_TEXT_LIMIT)]
 
 
-# Task 본문과 업무 노트 덧붙이기(append-content)의 인라인 코드는 글자색을 빨강으로 쓴다
+# Task 본문과 덧붙이기(append-content)의 인라인 코드는 글자색을 빨강으로 쓴다
 # (사용자 지정 2026-10-14). 펜스 코드 블록은 글자색 지정 대상이 아니다.
 INLINE_CODE_COLOR = "red"
 

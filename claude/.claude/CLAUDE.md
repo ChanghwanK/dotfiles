@@ -82,7 +82,7 @@
 | 언제 | 정본 |
 |------|------|
 | 플랜을 쓸 때(플랜 모드 포함) | `docs/plan-format.md`를 Read. 훅은 `EnterPlanMode` 호출 때만 주입하므로 사용자가 Shift+Tab으로 켠 경우에도 직접 읽는다 |
-| 플랜·PR·Task·업무 노트·Tech Spec·Jira 티켓·RCA의 문제(문제 정의)와 가설, 5whys·근본 원인을 쓸 때, 전체 등급 작업을 착수할 때 | `docs/hypothesis-first.md` |
+| 플랜·PR·Task·Tech Spec·Jira 티켓·RCA의 문제(문제 정의)와 가설, 5whys·근본 원인을 쓸 때, 전체 등급 작업을 착수할 때 | `docs/hypothesis-first.md` |
 | 검증 시나리오·테스트 케이스·DoD 기준을 쓸 때 | `docs/verification-scenario.md` |
 | 작업 계획·작업 결과(검증, 실제 작업)를 검토용 HTML로 만들어 달라고 요청받았을 때 | `docs/review-html.md` |
 | 서브 에이전트·Codex에게 산출물의 독립 리뷰를 맡길 때 | `review:blind` 스킬 |
