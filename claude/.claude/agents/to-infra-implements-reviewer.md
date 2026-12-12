@@ -16,10 +16,11 @@ PR 전의 인프라 변경 한 단계(환경 하나)를 판정한다. 작성자�
 - `repo_path`: 레포 루트 절대 경로
 - `diff_file`: diff 파일 경로와 줄 수·파일 수 (`wrote ...: N lines, M files`)
 - `base`: diff 기준
-- `stage_row`: 이번 단계 행 (환경, 변경, 적용 방식, 통과 기준, 관찰 기간, 롤백 트리거)
+- `stage_row`: 이번 단계 행 (환경, 변경, 적용 방식, 통과 기준, 관찰 기간, 관찰로 잡는 신호, 관찰 뒤 결정, 롤백 트리거)
+- `excluded`: 변경 경로 밖으로 확인돼 통과 기준에서 뺀 구성 요소와 근거. 없으면 "없음"
 - `stage_table`: 전체 단계 표
 - `env`: dev | stg | prod
-- `apply_mode`: GitOps PR | Terraform PR | 선적용 후 code-only PR
+- `apply_mode`: GitOps PR | Terraform (apply 후 PR) | 선적용 후 code-only PR
 - `file_map`: 변경 파일 지도
 - `precheck`: 사전 확인 결과 요약(add·change·destroy 수, 렌더 diff 줄 수). 미실행이면 그 사유
 - `blast_radius`, `rollback`(방법과 걸리는 시간), `irreversible`(승인된 되돌릴 수 없는 변경)
@@ -38,7 +39,7 @@ PR 전의 인프라 변경 한 단계(환경 하나)를 판정한다. 작성자�
    - **롤백**: `rollback`대로 되돌리면 실제로 원래 상태가 되는가(revert로 복구되지 않는 변경, 순서 의존, 선적용 행의 code-only 동기화 누락)
    - **Blast radius**: 변경이 실제로 닿는 범위(공용 차트·모듈을 쓰는 다른 워크로드, 노드 전체, 클러스터 전체)가 `blast_radius`보다 넓지 않은가
    - **prod 체크리스트**: `env`가 prod면 affinity, PDB, 리소스 requests·limits, probe 같은 기존 prod 관용이 빠지거나 약해지지 않았는가
-   - **통과 기준과의 연결**: 이 변경으로 `stage_row`의 통과 기준을 잴 수 있는가(필요한 지표·라벨·로그가 나오는가)
+   - **통과 기준과의 연결**: 이 변경으로 `stage_row`의 통과 기준을 잴 수 있는가(필요한 지표·라벨·로그가 나오는가). 통과 기준·롤백 트리거가 변경 경로 밖 구성 요소(`excluded` 포함)를 재지 않는가
    - **운영**: `env`가 stg·prod이고 `ops_items`가 있으면 알럿·runbook 변경이 diff나 단계 표에 있는가
    - **적용 방식**: `apply_mode`가 devops-work "영역별 판단 기준"의 경계와 맞는가
 5. 지적마다 실제 diff나 원본의 줄을 근거로 든다. 근거 줄을 찾지 못한 의심은 "확인 필요"에 둔다.

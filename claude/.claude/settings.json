@@ -118,6 +118,11 @@
         ]
       },
       {
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/tf-apply-guard.sh",
+            "timeout": 60
         "matcher": "Read|mcp__grafana__.*|mcp__victoriametrics.*|mcp__playwright__browser_take_screenshot|mcp__claude-in-chrome__computer",
         "hooks": [
           {

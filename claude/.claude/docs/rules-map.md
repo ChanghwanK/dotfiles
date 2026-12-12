@@ -17,7 +17,7 @@
 | 플랜 섹션 순서·이름, 플랜 TODO 운영(`plan-todo.py`) | `docs/plan-format.md` | 훅 (PostToolUse `EnterPlanMode`) + Read (CLAUDE.md 라우팅 표). Shift+Tab으로 켜면 훅이 돌지 않아 라우팅 표의 Read로 받는다 |
 | 코드 작성·리팩터링·테스트 품질(판단의 자리: 흐름 코드와 도메인 코드 포함) | `docs/code-quality-convention.md` | Read |
 | 판단 로직이 있는 기능의 구현 절차, BE·FE 공통(0. 범위 → 1. 구현과 동작 테스트 → 2. 리팩터링 → 3. 독립 리뷰 → 4. 반영 → 5. QA와 보고). 멈춤은 되돌리기 어려운 것에만. 경계·불변식 변경은 먼저 `domain-modeling`. 레포 규칙 문서가 우선. 규칙은 convention, 형태별 차이는 `references/backend.md`·`references/frontend.md`(사례는 `*-examples.md`) | `skills/to-code-implements/SKILL.md`, 전용 에이전트 `agents/to-code-implements-reviewer.md` | Skill (description 트리거, 사용자 호출) |
-| 인프라·대응(CVE, EOL, 만료)·트러블슈팅 해결 설계 스펙의 실행 절차(스펙의 단계 표를 환경별 한 행씩: 변경과 사전 확인 → 첫 행 리뷰 → PR과 검증 → 관찰 → 종료). PR까지만 하고 머지·sync·apply는 사용자. 원인 미확인 트러블슈팅은 to-tech-spec 재개로 돌려보냄. 인프라 판단 기준은 devops-work, 단계 표·검증 형식은 spec-format | `skills/to-infra-implements/SKILL.md`, 전용 에이전트 `agents/to-infra-implements-reviewer.md` | Skill (description 트리거, 사용자 호출) |
+| 인프라·대응(CVE, EOL, 만료)·트러블슈팅 해결 설계 스펙의 실행 절차(스펙의 단계 표를 환경별 한 행씩: 변경과 사전 확인 → 첫 행 리뷰 → PR과 검증 → 관찰 → 종료). 머지·sync는 사용자, terraform apply는 사용자가 명시하면 게이트 스크립트(`assets/gated_apply.sh`)로 Claude가 하고 삭제·교체는 훅이 막아 사용자가 한다. 관찰 기간은 잡을 신호와 그 뒤 결정이 있을 때만(spec-format 단계 표). 원인 미확인 트러블슈팅은 to-tech-spec 재개로 돌려보냄. 인프라 판단 기준은 devops-work, 단계 표·검증 형식은 spec-format | `skills/to-infra-implements/SKILL.md`, 전용 에이전트 `agents/to-infra-implements-reviewer.md` | Skill (description 트리거, 사용자 호출) |
 | DevOps·SOCRA 작업 방식(GitOps, prod 체크리스트, 알럿·runbook, ROI, 내재화 가중치, 레거시 재설계) | `docs/devops-work.md` | 훅 (SessionStart, 인프라 레포 cwd) |
 | kubectl context·네임스페이스·리포지토리 지도 | `docs/kubectl-contexts.md` | 훅 (devops-work와 함께) |
 | Notion·Claude Docs 문서 문장·포맷, 쉬운 표현(소제목·라벨·열 이름. Tech Spec·Jira·Task에도 적용) | `docs/notion-writing-style.md` | Read. 한 줄 요약은 CLAUDE.md 응답 기본값(상시). Tech Spec은 `spec_tool.py lint`가 사례 표의 표현을 경고로 잡고 리뷰어가 새 표현을 본다 |
@@ -25,6 +25,7 @@
 | 이력서 bullet | `docs/resume-format-convention.md` | Read (task:review, resume:bullet) |
 | 경력기술서·성과평가 PAR | `docs/par-format-convention.md` | Read |
 | 면접 준비·학습 세션·브리핑 같은 개인 업무 방식 | `docs/personal-workflow.md` | Read |
+| Claude의 terraform 삭제 차단(destroy, -destroy, planfile 없는 apply, 삭제·교체가 있는 planfile apply, atlantis apply 코멘트, 그런 apply를 담은 .sh 실행) | `hooks/tf-apply-guard.sh` → `hooks/tf_apply_guard.py` | 훅 (PreToolUse Bash, 차단. 문자열 검사라 변수 치환·eval·subprocess 우회는 못 막음) |
 | 큰 출력(이미지·스크린샷, grafana·victoriametrics 조회)의 서브에이전트 위임 안내 | `scripts/nudge-delegate.py` (안내 문구·기준 횟수) | 훅 (PreToolUse, 메인 세션에서 같은 종류 3번째 호출부터 안내, 차단 없음) |
 | 팀 운영 표준(GitOps 가드레일, 팀 원칙, wiki 규칙) | kubernetes 레포 `CLAUDE.md`, `devops-wiki/` | 프로젝트 로딩 (팀 소유, 개인 문서가 바꾸지 않음) |
 | 사실·결정 이력·사례(누가 무엇을 언제 정했나, 장애 기록) | 프로젝트 auto memory | 상시 (MEMORY.md는 목차만) |

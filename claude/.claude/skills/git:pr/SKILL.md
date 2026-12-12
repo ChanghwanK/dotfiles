@@ -110,11 +110,14 @@ python3 /Users/changhwan/.claude/skills/git:pr/scripts/generate_pr.py wiki-impac
 
 ### Step 3: 리뷰어 결정
 
-| 조건 | 리뷰어 |
-|------|--------|
-| `src/ai-santa/` 변경 포함 | `riiid/mlops` |
-| 그 외 (기본) | `riiid/infra` |
-| 양쪽 모두 포함 | `riiid/infra,riiid/mlops` |
+| 레포 | 조건 | 리뷰어 |
+|------|------|--------|
+| riiid/kubernetes | `src/ai-santa/` 변경 포함 | `riiid/mlops` |
+| riiid/kubernetes | 그 외 (기본) | `riiid/infra` |
+| riiid/kubernetes | 양쪽 모두 포함 | `riiid/infra,riiid/mlops` |
+| 그 밖의 레포 | | 없음 (`--reviewer`를 빼고 연다) |
+
+`gh pr create`가 리뷰어를 찾지 못해 실패하면(`could not request reviewer` 등) `--reviewer` 없이 다시 열고, 결과에 "리뷰어 없이 열림: <이유>"를 쓴다.
 
 ### Step 4: PR 확정 (제목/Why 채우기, 확인 없이 진행)
 
@@ -181,7 +184,7 @@ gh pr create \
   --title "<confirmed_title>" \
   --body "<generated_body>" \
   [--draft] \
-  --reviewer "riiid/infra"  # GIT_PR_SKILL=1
+  [--reviewer "<Step 3 리뷰어>"]  # GIT_PR_SKILL=1
 ```
 
 > `# GIT_PR_SKILL=1` 트레일링 주석은 필수다. kubernetes 레포의 PreToolUse 훅(`.claude/settings.local.json`)이 이 sentinel 없는 `gh pr create`를 차단한다. 지우지 말 것.
