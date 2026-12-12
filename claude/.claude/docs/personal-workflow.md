@@ -1,7 +1,7 @@
 # 개인 업무 방식
 
 정본입니다. 학습 세션, 면접 준비, 경력 문서, 브리핑, Notion Task, 에이전트 실험을 할 때 Read합니다.
-Notion 문장·포맷은 `docs/notion-writing-style.md`, 이력서 bullet은 `docs/resume-format-convention.md`, PAR은 `docs/par-format-convention.md`가 정본입니다.
+Notion 문장·포맷은 `~/workspace/agent-plugins/cstack/docs/notion-writing-style.md`, 이력서 bullet은 `docs/resume-format-convention.md`, PAR은 `docs/par-format-convention.md`가 정본입니다.
 
 ## 학습
 

@@ -125,7 +125,7 @@ Notion 문서(업무 노트, 개인 노트, plan 공유, 의사결정 기록 등
 시각적 포맷·구조의 전역 기본값을 따른다. 세부 기준은 아래 문서를 참조하며,
 작성 직후 `notion-review` 에이전트가 이 기준에 따라 점검·수정한다.
 
-@~/.claude/docs/notion-writing-style.md
+@~/workspace/agent-plugins/cstack/docs/notion-writing-style.md
 
 ## Plan 모드 출력 형식
 

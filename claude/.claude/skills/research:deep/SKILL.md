@@ -41,7 +41,7 @@ allowed-tools:
 - **검증된 주장만 쓴다**: 보고서 본문은 SUPPORTED 주장과 조건을 반영한 PARTIAL 주장만 근거로 쓴다. REFUTED·UNVERIFIABLE은 제외하거나 "소스 상충"으로 표기한다
 - **숫자는 기록에서**: 수집량·판정 수는 `manifest.py stats` 출력만 쓴다. 어림잡은 숫자를 쓰지 않는다
 - **문서는 먼저, 이미지는 마지막**: Claude Docs 골격은 분해 직후 만든다. 이미지 업로드는 승인 카드가 뜨므로 글을 모두 채운 뒤 한 번에 올린다
-- 보고서 문체: `~/.claude/docs/notion-writing-style.md`. 채팅 응답: 한국어 격식체
+- 보고서 문체: `~/workspace/agent-plugins/cstack/docs/notion-writing-style.md`. 채팅 응답: 한국어 격식체
 
 `M=/Users/changhwan/.claude/skills/research:deep/scripts/manifest.py`
 `V=/Users/changhwan/.claude/skills/research:deep/scripts/codex_verify.py`

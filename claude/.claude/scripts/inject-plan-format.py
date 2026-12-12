@@ -13,7 +13,7 @@ PLAN_FORMAT = pathlib.Path.home() / ".claude/docs/plan-format.md"
 def main():
     try:
         body = PLAN_FORMAT.read_text()
-        header = "[plan-format 주입] 플랜은 아래 형식을 따릅니다. 문제와 가설을 쓰기 전에 docs/hypothesis-first.md를 Read합니다."
+        header = "[plan-format 주입] 플랜은 아래 형식을 따릅니다. 문제와 가설을 쓰기 전에 ~/workspace/agent-plugins/cstack/docs/hypothesis-first.md를 Read합니다."
     except OSError:
         body = ""
         header = "[plan-format 주입 실패] ~/.claude/docs/plan-format.md를 읽지 못했습니다. 직접 Read하세요."

@@ -47,7 +47,7 @@
   Situation에 두고, Pain/Risk에는 그 일을 가능하게 한 경계·장치·절차의 결함을 쓴다. 판별: 날짜·횟수·
   리소스 이름을 지워도 Pain/Risk 문장이 성립하면 문제, 무너지면 현상이다. 예: Situation "브로커 유지보수
   때 노드 4대가 최장 55시간 NotReady", Pain/Risk "파드 장애를 컨테이너·노드 경계가 가두지 못하고 자동
-  복구 경로가 없음"(장애 격리 실패). 상세 판별 기준의 정본은 `docs/hypothesis-first.md`
+  복구 경로가 없음"(장애 격리 실패). 상세 판별 기준의 정본은 `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md`
   "문제"다.
 - **Analyze는 기각한 후보로 판단을 보인다**: 선택한 방법의 장점만 쓰면 벤더 문서 요약과 구분되지
   않는다. 검토했다 버린 후보를 최소 1개, 그 기각 근거(우리 제약에 비춰 왜 아니었는가)와 함께 남긴다.
@@ -97,7 +97,7 @@ Analyze의 후보 비교는 표로 써도 된다.
 
 Notion Task·Eng Note에 남기는 경우다. 레이블 표기와 그룹핑이 모두 필수다.
 
-- **레이블 스타일과 중첩**: `docs/notion-writing-style.md` "구조"의 `레이블: 내용` 규칙을 따른다. 레이블은
+- **레이블 스타일과 중첩**: `~/workspace/agent-plugins/cstack/docs/notion-writing-style.md` "구조"의 `레이블: 내용` 규칙을 따른다. 레이블은
   `Problem:` / `Analyze:` / `Action:` / `Result:`다.
 - **Analyze / Action / Result 그룹핑 (필수)**: 평평한 불릿 나열로 쓰지 않고 `레이블 문단 → 볼드 그룹
   헤드라인 불릿 → 한 단계 들여쓴 세부 항목`으로 쓴다.

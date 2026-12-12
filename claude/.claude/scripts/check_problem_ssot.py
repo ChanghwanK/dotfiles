@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""문제 쓰는 법의 정본(docs/hypothesis-first.md "문제")과 창구의 연결을 검사한다.
+"""문제 쓰는 법의 정본(~/workspace/agent-plugins/cstack/docs/hypothesis-first.md "문제")과 창구의 연결을 검사한다.
 
 검사하는 것:
 - 정본에 `## 문제` 절과 필수 하위 절이 줄 단위로 정확히 있는가
@@ -19,7 +19,7 @@ import re
 import sys
 
 ROOT = pathlib.Path.home() / ".claude"
-CANON = ROOT / "docs/hypothesis-first.md"
+CANON = pathlib.Path.home() / "workspace/agent-plugins/cstack/docs/hypothesis-first.md"
 POINTER = re.compile(r'hypothesis-first\.md`? "문제"')
 SECTION = "## 문제"
 SUBSECTIONS = ["### 원칙", "### 구성 요소", "### 줄여 쓰는 경우", "### 문제 검증 게이트", "### 창구별 배치"]

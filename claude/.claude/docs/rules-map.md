@@ -9,9 +9,9 @@
 | 규칙 범주 | 정본 | 로딩 |
 |-----------|------|------|
 | 우선순위, 응답 기본값, 조건부 덧붙임, 엔지니어링 철학(사용자가 선호하는 방식, 강제 규칙이 아닌 공유 관점), 작업 원칙, Hypothesis-First 적용 범위, 하드 가드레일, 라우팅 표, 세션과 플랜(플랜 모드 진입 조건), 규칙 생애주기 | `~/.claude/CLAUDE.md` | 상시 |
-| 문제와 가설, 원인 가설 단계, 근본 원인 사슬(5 Whys), 검증 목록(항목을 뽑는 곳·칸·합의), 2026-12-11 측정 뒤 핵심 규칙만 남김 | `docs/hypothesis-first.md` | Read (CLAUDE.md 라우팅 표). 검증 규칙은 세 정본으로 나뉜다: 무엇을 이루나(Goals·KR·완료 기준)는 `task:keyresult`, 무엇을 검증하나는 이 문서, 시나리오 문장 형식은 `verification-scenario.md`. `plan-format`·`spec-format`·리뷰 프롬프트는 배치와 포인터만 둔다 |
-| 문제 쓰는 법(원칙, 구성 요소)과 창구별 배치표(Task·Tech Spec·Jira·플랜·PR·RCA) | `docs/hypothesis-first.md` "문제" | Read (CLAUDE.md 라우팅 표) + 포인터(capture·tech-spec·Jira 템플릿·plan-format). 창구는 칸 배치만 정하고, `scripts/check_problem_ssot.py`가 포인터를 검사한다 |
-| 검증 시나리오·테스트 케이스·DoD 판정 기준 문장 | `docs/verification-scenario.md` | Read |
+| 문제와 가설, 원인 가설 단계, 근본 원인 사슬(5 Whys), 검증 목록(항목을 뽑는 곳·칸·합의), 2026-12-11 측정 뒤 핵심 규칙만 남김 | `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` | Read (CLAUDE.md 라우팅 표). 검증 규칙은 세 정본으로 나뉜다: 무엇을 이루나(Goals·KR·완료 기준)는 `task:keyresult`, 무엇을 검증하나는 이 문서, 시나리오 문장 형식은 `verification-scenario.md`. `plan-format`·`spec-format`·리뷰 프롬프트는 배치와 포인터만 둔다 |
+| 문제 쓰는 법(원칙, 구성 요소)과 창구별 배치표(Task·Tech Spec·Jira·플랜·PR·RCA) | `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "문제" | Read (CLAUDE.md 라우팅 표) + 포인터(capture·tech-spec·Jira 템플릿·plan-format). 창구는 칸 배치만 정하고, `scripts/check_problem_ssot.py`가 포인터를 검사한다 |
+| 검증 시나리오·테스트 케이스·DoD 판정 기준 문장 | `~/workspace/agent-plugins/cstack/docs/verification-scenario.md` | Read |
 | 작업 계획·작업 결과 검토용 HTML 문서(형식 요구사항, 참고 금지 자료) | `docs/review-html.md` | Read (CLAUDE.md 라우팅 표) |
 | 서브 에이전트·Codex 독립 리뷰 요청(사용 맥락은 주고 작성자 관점은 빼는 1차 리뷰, 2차 요구 대조, brief 형식, 결과 합치기) | `skills/review:blind/SKILL.md` | Skill (CLAUDE.md 라우팅 표, 사용자 호출). |
 | Task·Tech Spec·Jira 티켓의 Goals·Key Result 작성, Key Result와 완료 기준 중 무엇을 쓸지(작업 유형 판별), 세 칸(Goals·KR·Todo) 구분 | `skills/task:keyresult/SKILL.md` | Skill (capture·tech-spec·Jira 템플릿이 포인터로 호출) |
@@ -24,7 +24,7 @@
 | 인프라·대응(CVE, EOL, 만료)·트러블슈팅 해결 설계 스펙의 실행 절차(스펙의 단계 표를 환경별 한 행씩: 변경과 사전 확인 → 첫 행 리뷰 → PR과 검증 → 관찰 → 종료). 머지·sync는 사용자, terraform apply는 사용자가 명시하면 게이트 스크립트(`hooks/tf_gated_apply.sh`)로 Claude가 하고 삭제·교체는 훅이 막아 사용자가 한다. 관찰 기간은 잡을 신호와 그 뒤 결정이 있을 때만(spec-format 단계 표). 원인 미확인 트러블슈팅은 to-tech-spec 재개로 돌려보냄. 인프라 판단 기준은 devops-work, 단계 표·검증 형식은 spec-format | `~/workspace/agent-plugins/cstack/skills/to-infra-implements/SKILL.md`, 전용 에이전트 `~/workspace/agent-plugins/cstack/agents/to-infra-implements-reviewer.md` (cstack 플러그인) | Skill (description 트리거, 사용자 호출) |
 | DevOps·SOCRA 작업 방식(GitOps, prod 체크리스트, 알럿·runbook, ROI, 내재화 가중치, 레거시 재설계) | `docs/devops-work.md` | 훅 (SessionStart, 인프라 레포 cwd) |
 | kubectl context·네임스페이스·리포지토리 지도 | `docs/kubectl-contexts.md` | 훅 (devops-work와 함께) |
-| Notion·Claude Docs 문서 문장·포맷, 쉬운 표현(소제목·라벨·열 이름. Tech Spec·Jira·Task에도 적용) | `docs/notion-writing-style.md` | Read. 한 줄 요약은 CLAUDE.md 응답 기본값(상시). Tech Spec은 `spec_tool.py lint`가 사례 표의 표현을 경고로 잡고 리뷰어가 새 표현을 본다 |
+| Notion·Claude Docs 문서 문장·포맷, 쉬운 표현(소제목·라벨·열 이름. Tech Spec·Jira·Task에도 적용) | `~/workspace/agent-plugins/cstack/docs/notion-writing-style.md` | Read. 한 줄 요약은 CLAUDE.md 응답 기본값(상시). Tech Spec은 `spec_tool.py lint`가 사례 표의 표현을 경고로 잡고 리뷰어가 새 표현을 본다 |
 | Jira 티켓 유형별 템플릿, Space 고르기(PLE·PLEYOYO)와 필드 관례 | `docs/jira-ticket-template.md` | Read (CLAUDE.md 라우팅 표, weekly:plan, to-ticket) |
 | 이력서 bullet | `docs/resume-format-convention.md` | Read (task:review, resume:bullet) |
 | 경력기술서·성과평가 PAR | `docs/par-format-convention.md` | Read |

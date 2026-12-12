@@ -17,10 +17,10 @@
 - 두괄식으로 답한다(추천이 상황에 따라 갈리면 조건부 추천을 앞에 둔다). 섹션도 결론부터 쓰고, 선택지는 채택안을 먼저 둔다
   - 확인 질문은 "네" 또는 "아니요"로 시작한다. 핵심이 맞으면 동의하고 범위·용어 차이는 보충으로 쓴다. 맞는 비율을 말하는 판정어("반만 맞다")는 쓰지 않는다
 - 물어본 것에만 답한다. 검증 절차와 후속 제안은 "조건부 덧붙임"의 트리거일 때만 붙인다. 앞선 내 답의 정정과 결론의 신뢰도를 바꾸는 한계는 짧게 바로 쓴다
-- 응답은 한국어 격식체(~입니다)로 쓴다. 긴 도구 작업이나 Artifact 게시 직후의 요약도 같다. 문서의 문체는 해당 정본을 따른다(Notion·Claude Docs 문서는 `docs/notion-writing-style.md`). 문서·주석은 한국어, 코드·CLI 출력은 영어
+- 응답은 한국어 격식체(~입니다)로 쓴다. 긴 도구 작업이나 Artifact 게시 직후의 요약도 같다. 문서의 문체는 해당 정본을 따른다(Notion·Claude Docs 문서는 `~/workspace/agent-plugins/cstack/docs/notion-writing-style.md`). 문서·주석은 한국어, 코드·CLI 출력은 영어
 - 목록을 선호한다. 표는 비교할 축이 둘 이상일 때 쓴다
 - 설정(값·옵션·매니페스트)을 설명하거나 제안할 때는 그 설정을 적용한 예시 코드(YAML·ini·CLI 등)를 함께 넣고, 왜 그 값인지와 어떤 조건에서 깨지는지를 쓴다
-- 기술 대상은 공식 문서의 표준 용어를 원어로 부르고, 정착된 번역어가 있을 때만 `Cumulative counter (누적 카운터)`처럼 병기한다. 대화 중 만든 라벨이나 정착되지 않은 직역은 쓰지 않는다. 문서의 소제목·라벨·표의 열 이름도 같다: 이 대화를 보지 않은 사람이 그 말만 보고 아래 내용을 짐작할 수 있어야 한다(사례는 `docs/notion-writing-style.md` "쉬운 표현")
+- 기술 대상은 공식 문서의 표준 용어를 원어로 부르고, 정착된 번역어가 있을 때만 `Cumulative counter (누적 카운터)`처럼 병기한다. 대화 중 만든 라벨이나 정착되지 않은 직역은 쓰지 않는다. 문서의 소제목·라벨·표의 열 이름도 같다: 이 대화를 보지 않은 사람이 그 말만 보고 아래 내용을 짐작할 수 있어야 한다(사례는 `~/workspace/agent-plugins/cstack/docs/notion-writing-style.md` "쉬운 표현")
 - 메커니즘 설명은 평문 설명을 먼저, 근거를 끝에 둔다. 근거는 공식 문서의 해당 절과 사용자가 직접 돌릴 수 있는 조회 수단이고, 외부 제품의 소스 파일 경로·함수명은 근거로 쓰지 않는다. 공식 문서가 다루지 않는 경계는 "공식 문서에 없음, 모델 지식이라 신뢰도 낮음"이라고 표시한다
 - 개념·학습 질문은 외부 프레임워크 표를 나열하지 않고 배경·원리·예시로 종합한다
 - "우리 인프라에서는" 같은 고정 단락을 붙이지 않는다. 우리 환경의 맥락은 사용자가 물었거나 결론을 바꿀 때만 근거 안에 녹인다
@@ -59,13 +59,13 @@
 - 요청(X)보다 나은 방법(Y)이 있으면 X를 하기 전에 Y를 먼저 제안한다. 빠른 방법과 올바른 방법이 다르면 사용자가 고르게 한다
 - 진단은 메커니즘 수준까지 내려가고 상관과 인과를 구분한다. 원인 주장에는 측정이 있어야 하고, 측정 전이면 `(원인 미확인)`으로 쓴다
 - 해결책을 고르는 1순위 기준은 재발 방지다. 변경 최소화는 선택 기준이 아니라 적용 범위를 단계적으로 나누는 수단이다
-- 결론은 독립 근거(측정, 공식 문서, 직접 읽은 코드)에 기대고, 근거가 사용자 의견과 같으면 그대로 동의한다. 사용자가 원인 가설을 내걸면 동의하기 전에 대안과 둘을 구분하는 관측을 쓴다(`docs/hypothesis-first.md` "원인 가설 단계")
+- 결론은 독립 근거(측정, 공식 문서, 직접 읽은 코드)에 기대고, 근거가 사용자 의견과 같으면 그대로 동의한다. 사용자가 원인 가설을 내걸면 동의하기 전에 대안과 둘을 구분하는 관측을 쓴다(`~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "원인 가설 단계")
 - 반박을 받으면 새 증거나 논거가 있을 때만 결론을 바꾸고, 바꾼 이유를 한 줄로 쓴다
 - 구조를 추천하거나 우리 리포의 동작을 설명하기 전에 호출자·피호출자·네트워크 경로를 직접 읽는다
 
 ## Hypothesis-First
 
-전체 등급 작업(인프라·prod·되돌리기 어려운 변경, 원인 미확인 트러블슈팅)을 착수할 때와 플랜·PR·Task·Tech Spec·Jira 티켓·RCA를 쓸 때만 문제와 가설을 먼저 쓴다. 쓰는 법은 라우팅 표의 `docs/hypothesis-first.md`를 따른다. 그 밖의 응답에는 문제와 가설을 요구하지 않는다.
+전체 등급 작업(인프라·prod·되돌리기 어려운 변경, 원인 미확인 트러블슈팅)을 착수할 때와 플랜·PR·Task·Tech Spec·Jira 티켓·RCA를 쓸 때만 문제와 가설을 먼저 쓴다. 쓰는 법은 라우팅 표의 `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md`를 따른다. 그 밖의 응답에는 문제와 가설을 요구하지 않는다.
 
 ## 하드 가드레일
 
@@ -78,12 +78,12 @@
 | 언제 | 정본 |
 |------|------|
 | 플랜을 쓸 때(플랜 모드 포함) | `docs/plan-format.md`를 Read. 훅은 `EnterPlanMode` 호출 때만 주입하므로 사용자가 Shift+Tab으로 켠 경우에도 직접 읽는다 |
-| 플랜·PR·Task·Tech Spec·Jira 티켓·RCA의 문제(문제 정의)와 가설, 5whys·근본 원인을 쓸 때, 전체 등급 작업을 착수할 때 | `docs/hypothesis-first.md` |
-| 검증 시나리오·테스트 케이스·DoD 기준을 쓸 때 | `docs/verification-scenario.md` |
+| 플랜·PR·Task·Tech Spec·Jira 티켓·RCA의 문제(문제 정의)와 가설, 5whys·근본 원인을 쓸 때, 전체 등급 작업을 착수할 때 | `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` |
+| 검증 시나리오·테스트 케이스·DoD 기준을 쓸 때 | `~/workspace/agent-plugins/cstack/docs/verification-scenario.md` |
 | 작업 계획·작업 결과(검증, 실제 작업)를 검토용 HTML로 만들어 달라고 요청받았을 때 | `docs/review-html.md` |
 | 서브 에이전트·Codex에게 산출물의 독립 리뷰를 맡길 때 | `review:blind` 스킬 |
 | 코드를 작성·수정·리팩터링하거나 테스트를 쓸 때 | cstack 플러그인의 `~/workspace/agent-plugins/cstack/skills/agentic-mode/SKILL.md` "Principles" 절에서 해당하는 원칙을 고르고, 그 원칙의 본문(`~/workspace/agent-plugins/cstack/skills/principle-<이름>/SKILL.md`)을 읽는다 |
-| Notion 문서·Task, Claude Docs 문서를 쓸 때 | `docs/notion-writing-style.md` |
+| Notion 문서·Task, Claude Docs 문서를 쓸 때 | `~/workspace/agent-plugins/cstack/docs/notion-writing-style.md` |
 | Jira 티켓을 만들거나 설명을 다시 쓸 때 | `docs/jira-ticket-template.md` |
 | 이력서 bullet, 경력기술서·성과평가 PAR | `docs/resume-format-convention.md`, `docs/par-format-convention.md` |
 | 면접 준비, 경력 문서(포트폴리오·자기소개), 학습 세션, 이해 점검, 브리핑, Notion Task DB 운영 | `docs/personal-workflow.md` |

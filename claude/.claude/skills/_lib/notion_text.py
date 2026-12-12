@@ -14,7 +14,7 @@ CLAUDE.md 하드 가드레일을 쓰기 시점에 결정적으로 강제한다 (
 의도적으로 제외한다 (작성 시점 모델 지침이 담당).
 레이블 이탤릭+중첩, Goals/Non-Goals 헤딩화, 결론 우선 배치, 섹션 간 중복 제거 등 문맥 판단이
 필요한 나머지 규칙은 코드로 강제할 수 없어 작성 시점 모델이 담당한다.
-참조: ~/.claude/docs/notion-writing-style.md
+참조: ~/workspace/agent-plugins/cstack/docs/notion-writing-style.md
 """
 import re
 

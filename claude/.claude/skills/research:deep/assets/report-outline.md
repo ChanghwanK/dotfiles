@@ -23,7 +23,7 @@ markdown: `# <제목>\n\n<?claude block asof?> · <?claude block me?>\n\n<?claud
 ## 원칙
 
 - 본문은 채택 대상 주장을 모두 담는다. 줄이는 곳은 요약 섹션뿐이다
-- 문체는 `~/.claude/docs/notion-writing-style.md`를 따른다(평서체 ~다, 두괄식, em dash 금지, 이모지 금지)
+- 문체는 `~/workspace/agent-plugins/cstack/docs/notion-writing-style.md`를 따른다(평서체 ~다, 두괄식, em dash 금지, 이모지 금지)
 - 원리·흐름은 평문 단락으로 먼저 설명하고, 개별 사실은 그 아래 불릿으로 쓴다. 사실 불릿만 나열하지 않는다
 - 인용은 초안에서 `[@cNNN]`, render 후 `[[n]](url)`
 
