@@ -8,12 +8,12 @@
 |-----------|------|------|
 | 우선순위, 응답 기본값, 조건부 덧붙임, 엔지니어링 철학(사용자가 선호하는 방식, 강제 규칙이 아닌 공유 관점), 작업 원칙, Hypothesis-First 경량 등급, 하드 가드레일, 라우팅 표, 세션과 플랜(플랜 모드 진입 조건), 규칙 생애주기 | `~/.claude/CLAUDE.md` | 상시 |
 | 문제와 가설, 원인 가설 단계, 근본 원인 사슬(5 Whys), 검증 목록(항목을 뽑는 곳·칸·합의), 2026-12-11 측정 뒤 핵심 규칙만 남김 | `docs/hypothesis-first.md` | Read (CLAUDE.md 라우팅 표). 검증 규칙은 세 정본으로 나뉜다: 무엇을 이루나(Goals·KR·완료 기준)는 `task:keyresult`, 무엇을 검증하나는 이 문서, 시나리오 문장 형식은 `verification-scenario.md`. `plan-format`·`spec-format`·리뷰 프롬프트는 배치와 포인터만 둔다 |
-| 문제 쓰는 법(원칙, 구성 요소)과 창구별 배치표(Task·업무 노트·Tech Spec·Jira·플랜·PR·RCA) | `docs/hypothesis-first.md` "문제" | Read (CLAUDE.md 라우팅 표) + 포인터(capture·eng-note·tech-spec·Jira 템플릿·plan-format). 창구는 칸 배치만 정하고, `scripts/check_problem_ssot.py`가 포인터를 검사한다 |
+| 문제 쓰는 법(원칙, 구성 요소)과 창구별 배치표(Task·업무 노트·Tech Spec·Jira·플랜·PR·RCA) | `docs/hypothesis-first.md` "문제" | Read (CLAUDE.md 라우팅 표) + 포인터(capture·tech-spec·Jira 템플릿·plan-format). 창구는 칸 배치만 정하고, `scripts/check_problem_ssot.py`가 포인터를 검사한다 |
 | 검증 시나리오·테스트 케이스·DoD 판정 기준 문장 | `docs/verification-scenario.md` | Read |
 | 작업 계획·작업 결과 검토용 HTML 문서(형식 요구사항, 참고 금지 자료) | `docs/review-html.md` | Read (CLAUDE.md 라우팅 표) |
-| 서브 에이전트·Codex 독립 리뷰 요청(사용 맥락은 주고 작성자 관점은 빼는 1차 리뷰, 2차 요구 대조, brief 형식, 결과 합치기) | `skills/review:blind/SKILL.md` | Skill (CLAUDE.md 라우팅 표, 사용자 호출). 자체 리뷰 절차가 있는 스킬(`to-tech-spec`)은 그 스킬이 우선 |
-| Task·업무 노트·Tech Spec·Jira 티켓의 Goals·Key Result 작성, Key Result와 완료 기준 중 무엇을 쓸지(작업 유형 판별), 세 칸(Goals·KR·Todo) 구분 | `skills/task:keyresult/SKILL.md` | Skill (capture·eng-note·tech-spec·Jira 템플릿이 포인터로 호출) |
-| 실행 계획(Todo)과 큰 작업의 분해(단계 > Task > 하위 항목), 판단 조건 3가지, Task 완료 조건(As-is → To-be)·연결된 결정·판정 근거, 선행관계와 순서 | `skills/task:split/SKILL.md` | Skill (사용자 호출, eng-note `plan`·task:keyresult Todo 칸이 포인터로 호출) |
+| 서브 에이전트·Codex 독립 리뷰 요청(사용 맥락은 주고 작성자 관점은 빼는 1차 리뷰, 2차 요구 대조, brief 형식, 결과 합치기) | `skills/review:blind/SKILL.md` | Skill (CLAUDE.md 라우팅 표, 사용자 호출). |
+| Task·업무 노트·Tech Spec·Jira 티켓의 Goals·Key Result 작성, Key Result와 완료 기준 중 무엇을 쓸지(작업 유형 판별), 세 칸(Goals·KR·Todo) 구분 | `skills/task:keyresult/SKILL.md` | Skill (capture·tech-spec·Jira 템플릿이 포인터로 호출) |
+| 실행 계획(Todo)과 큰 작업의 분해(단계 > Task > 하위 항목), 판단 조건 3가지, Task 완료 조건(As-is → To-be)·연결된 결정·판정 근거, 선행관계와 순서 | `skills/task:split/SKILL.md` | Skill (사용자 호출, task:keyresult Todo 칸이 포인터로 호출) |
 | 플랜 섹션 순서·이름, 플랜 TODO 운영(`plan-todo.py`) | `docs/plan-format.md` | 훅 (PostToolUse `EnterPlanMode`) + Read (CLAUDE.md 라우팅 표). Shift+Tab으로 켜면 훅이 돌지 않아 라우팅 표의 Read로 받는다 |
 | 코드 작성·리팩터링·테스트 품질(판단의 자리: 흐름 코드와 도메인 코드 포함) | `docs/code-quality-convention.md` | Read |
 | 판단 로직이 있는 기능의 구현 절차, BE·FE 공통(0. 범위 → 1. 구현과 동작 테스트 → 2. 리팩터링 → 3. 독립 리뷰 → 4. 반영 → 5. QA와 보고). 멈춤은 되돌리기 어려운 것에만. 경계·불변식 변경은 먼저 `domain-modeling`. 레포 규칙 문서가 우선. 규칙은 convention, 형태별 차이는 `references/backend.md`·`references/frontend.md`(사례는 `*-examples.md`) | `skills/to-code-implements/SKILL.md`, 전용 에이전트 `agents/to-code-implements-reviewer.md` | Skill (description 트리거, 사용자 호출) |
