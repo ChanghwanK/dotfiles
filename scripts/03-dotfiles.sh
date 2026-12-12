@@ -31,7 +31,7 @@ if [ -d "$HOME/.claude" ] && [ ! -L "$HOME/.claude" ]; then
         mv "$HOME/.claude/$f" "$CLAUDE_BACKUP/$f"
     done
     # 디렉토리도 백업
-    for d in scripts commands rules; do
+    for d in scripts commands rules hooks; do
       if [ -d "$HOME/.claude/$d" ] && [ ! -L "$HOME/.claude/$d" ]; then
         cp -R "$HOME/.claude/$d" "$CLAUDE_BACKUP/$d"
         rm -rf "$HOME/.claude/$d"
