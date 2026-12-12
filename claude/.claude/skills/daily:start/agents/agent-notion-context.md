@@ -2,7 +2,8 @@
 model: sonnet
 allowed-tools:
   - Bash(python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/notion-daily.py read *)
-  - Bash(python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py search-tasks*)
+  - mcp__notion-personal__API-retrieve-a-database
+  - mcp__notion-personal__API-query-data-source
   - mcp__claude_ai_Google_Calendar__list_events
   - mcp__claude_ai_Atlassian_MCP__searchJiraIssuesUsingJql
   - Read
@@ -33,9 +34,7 @@ allowed-tools:
    - `page_id`와 `body.todos`(이미 적힌 할 일)를 쓴다. `body.missing_sections`에 `Todos`가 있으면 `today_todos_section: false`
    - `error`가 있으면(페이지 없음) 페이지를 만들지 않고 `today_page_id: null`로 반환한다
 3. **활성 Task**
-   ```bash
-   python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py search-tasks --status active
-   ```
+   - Notion 도구(`mcp__notion-personal__API-query-data-source`)로 Task DB `2da64745-3170-8072-80bd-fb05cf592929`에서 완료되지 않은 Task를 조회한다(data source id는 `mcp__notion-personal__API-retrieve-a-database`로 얻는다)
 4. **오늘 일정**
    - `mcp__claude_ai_Google_Calendar__list_events`로 `calendarId="primary"`, 오늘 00:00~23:59(`Asia/Seoul`)를 조회한다
    - 제목이 "Busy", "Todo List Up", "daily sync up(오후)"인 일정은 뺀다

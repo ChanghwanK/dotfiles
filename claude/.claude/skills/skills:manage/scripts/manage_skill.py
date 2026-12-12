@@ -980,7 +980,7 @@ CLAUDE_HOME = Path.home() / ".claude"
 def find_external_references(sp: Path, scope: str) -> list:
     """다른 스킬·에이전트·docs·settings가 이 스킬 디렉토리 경로(skills/<name>/)를 참조하는 파일 목록.
 
-    tasks:manage처럼 SKILL.md 없이 공용 스크립트만 담은 디렉토리를 "안 쓰는 스킬"로 보고
+    SKILL.md 없이 공용 스크립트만 담은 디렉토리를 "안 쓰는 스킬"로 보고
     지우면 그 스크립트를 부르는 스킬이 전부 깨진다. 삭제 전에 이것을 막기 위한 검사다.
     """
     needle = f"skills/{sp.name}/"

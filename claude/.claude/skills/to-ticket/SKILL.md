@@ -19,7 +19,7 @@ allowed-tools:
 
 요청을 측정으로 검증해 문제 정의와 목표를 다시 세우고, 사용자 확인을 거쳐 Jira 백로그 티켓 하나로 등록한다.
 
-티켓 형식(유형, 섹션, 필드 관례)의 정본은 `~/.claude/docs/jira-ticket-template.md`, Goal·Key Result·Todo 문체의 정본은 `task:keyresult` 스킬이다. 이 스킬은 두 정본을 채우는 절차만 정한다.
+티켓 형식(유형, 섹션, 필드 관례)의 정본은 `~/.claude/docs/jira-ticket-template.md`다. 이 스킬은 그 정본을 채우는 절차만 정한다.
 
 ---
 
@@ -38,7 +38,7 @@ allowed-tools:
 
 ### Step 1: 정본과 요청 읽기
 
-1. `~/.claude/docs/jira-ticket-template.md`를 Read한다. `task:keyresult`의 기준을 함께 적용한다.
+1. `~/.claude/docs/jira-ticket-template.md`를 Read한다.
 2. 요청 원문을 읽는다.
    - Slack URL `https://<ws>.slack.com/archives/<CHANNEL>/p<16자리>`: `channel_id=<CHANNEL>`, `message_ts`는 16자리 앞 10자리 + `.` + 뒤 6자리 (예: `p1795416468641819` → `1795416468.641819`). `slack_read_thread`로 부모와 답글을 모두 읽고, 첨부 파일·캔버스가 있으면 함께 읽는다.
    - 대화·붙여 넣은 글이면 그 내용을 원문으로 쓴다.

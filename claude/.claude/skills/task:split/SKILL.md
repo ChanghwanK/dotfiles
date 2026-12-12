@@ -8,8 +8,7 @@ allowed-tools:
 # 작업 분해 기준
 
 배경과 목표가 정해진 작업에서 "어떻게 도달하는가"를 Task로 나누고 순서를 정하는 기준의 정본이다(2026-11-27 사용자와 합의, Codex 리뷰 반영).
-배경·목표·Key Result 작성은 `task:keyresult`, 원인 미상 문제의 가설 단계는 `~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md` "원인 가설"이 정본이다. 이 스킬은 그 사이의 실행 경로만 다룬다.
-소비처: `task:keyresult`(Todo 칸 포인터).
+원인 미상 문제의 가설 단계는 `~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md` "원인 가설"이 정본이다. 이 스킬은 그 사이의 실행 경로만 다룬다.
 
 ---
 

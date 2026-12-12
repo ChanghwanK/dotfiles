@@ -370,27 +370,10 @@ PAAR은 성과를 과장하기 위한 포맷이 아니라, 문제 해결의 맥�
 
 **Y 선택 시:**
 
-1. **page_id 확정**: 대화 맥락의 가장 최근 활성 Task `page_id`를 사용한다. 없으면 사용자에게 Task명 확인 후 검색:
-   ```bash
-   python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py search-tasks --status active
-   ```
-   Task명 fuzzy 매칭으로 `page_id`를 특정한다. 여러 후보가 있으면 1회 확인.
+1. **page_id 확정**: 대화 맥락의 가장 최근 활성 Task `page_id`를 사용한다. 없으면 사용자에게 Task명을 확인한 뒤 Notion 도구(`mcp__notion-personal__API-query-data-source`)로 Task DB `2da64745-3170-8072-80bd-fb05cf592929`에서 완료되지 않은 Task를 조회해 찾는다. 여러 후보가 있으면 1회 확인.
 
-2. **리뷰 본문 append**:
-   ```bash
-   cat > /tmp/task-review-{slug}.md << 'EOF'
-   ---
-   ## task:review
-   {최종 리뷰 출력 전체}
-   EOF
-
-   python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py append-content \
-     --page-id <page_id> \
-     --content-file /tmp/task-review-{slug}.md
-   ```
-   - `{slug}` = Task명 소문자·하이픈 변환.
-   - 마크다운 표는 미지원이므로 review 본문에 표가 있으면 bullet로 대체.
-   - 저장 후: "리뷰가 Notion Task 본문에 저장됐습니다 (blocks_appended: {N})."
+2. **리뷰 본문 덧붙이기**: Notion 도구(`mcp__notion-personal__API-update-page-markdown`)로 Task 페이지 끝에 `## task:review` 제목과 최종 리뷰 출력 전체를 덧붙인다. 기존 본문은 바꾸지 않는다.
+   - 저장 후: "리뷰가 Notion Task 본문에 저장됐습니다."
    - 실패 시: "저장 실패: `page_id`와 권한을 확인해 주십시오." 후 종료.
 
 **N 선택 시:** 화면 출력으로만 종료.

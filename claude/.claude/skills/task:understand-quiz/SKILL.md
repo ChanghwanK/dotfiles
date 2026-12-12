@@ -68,7 +68,7 @@ python3 /Users/changhwan/.claude/skills/task:understand-quiz/scripts/collect_wor
 python3 /Users/changhwan/.claude/skills/task:understand-quiz/scripts/collect_work_context.py plan --name scalable-wishing-floyd
 ```
 
-For a **Notion Task**, read the page with `API-retrieve-page-markdown`. The Task template body (see `tasks:capture`) maps as follows:
+For a **Notion Task**, read the page with `API-retrieve-page-markdown`. The Task template body maps as follows:
 
 | Body section | Use it for |
 |--------------|------------|

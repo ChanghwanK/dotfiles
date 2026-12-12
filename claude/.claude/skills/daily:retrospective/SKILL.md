@@ -16,8 +16,8 @@ allowed-tools:
   - Bash(python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/llm-wiki-append.py *)
   - Bash(python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/obsidian-remind-append.py *)
   - Bash(python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/growth-log.py *)
-  - Bash(python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/task-progress.py *)
-  - Bash(python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py search-tasks*)
+  - mcp__notion-personal__API-retrieve-a-database
+  - mcp__notion-personal__API-query-data-source
   - Bash(python3 /Users/changhwan/.claude/skills/daily:start/scripts/todo-sync.py *)
   - Bash(python3 /Users/changhwan/.claude/skills/daily:start/scripts/pr-state.py *)
   - Bash(python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/notion-daily.py list-todos *)
@@ -76,11 +76,10 @@ python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/notion-daily
 # (3) 오늘 Claude 세션 로그
 python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/extract-work.py --date today
 
-# (4) Obsidian Daily Note: Top 3, Hypothesis Log (없으면 생략)
-python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/task-progress.py today
+# (4) 오늘 진행한 Task: 스크립트 없음. (5)의 조회 결과에서 오늘 수정된 Task를 쓴다
 
 # (5) Notion Task DB 활성 목록
-python3 /Users/changhwan/.claude/skills/tasks:manage/scripts/notion-task.py search-tasks
+# 스크립트 없음: Notion 도구(`mcp__notion-personal__API-query-data-source`)로 Task DB `2da64745-3170-8072-80bd-fb05cf592929`에서 완료되지 않은 Task와 오늘 수정된 Task를 조회한다
 
 # (7) 성장 기록: 판정 단계(경과일), 증거 없음 연속 일수, 확인일이 된 예측
 python3 /Users/changhwan/.claude/skills/daily:retrospective/scripts/growth-log.py status --date today

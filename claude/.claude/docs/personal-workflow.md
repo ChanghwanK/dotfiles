@@ -37,7 +37,7 @@ Notion 문장·포맷은 `~/workspace/agent-plugins/cstack/docs/notion-writing-s
 
 - 브리핑의 Task 정렬은 마감 임박도가 1차 축이다: 오늘 마감 → 기한 초과 → 이번 주 마감 → 마감 없음. 같은 묶음 안에서는 상태(진행 중 → 해야 할 것 → 대기) 순이다
 - 브리핑에서 Task·일정 나열은 표가 아니라 목록으로 쓰고, 메타데이터는 항목 끝에 괄호로 붙인다
-- Task는 개인 Task DB(`tasks:manage/scripts/notion-task.py`가 쓰는 DB, `Category` MY/WORK)에만 등록한다. 팀 dashboard에 넣지 않는다. 회고·개인 기록은 MY다
+- Task는 개인 Task DB(`2da64745-3170-8072-80bd-fb05cf592929`, `Category` MY/WORK)에만 등록한다. 팀 dashboard에 넣지 않는다. 회고·개인 기록은 MY다
 - 완료는 `상태=완료` 하나로 판단한다(`update-status --status "완료"`). Done 체크박스·Priority·ROI 속성은 DB에 없다
 - 본격 Task를 만들 때는 `Type`(Task/Project)을 확인 화면에서 함께 확정한다. 단순 메모는 묻지 않고 Task로 둔다
 - Notion 페이지·Task를 만들거나 고친 뒤 보고할 때는 항상 페이지 URL을 붙인다

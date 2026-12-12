@@ -16,8 +16,7 @@ Two deterministic sources are handled here:
   plan  a local plan file under ~/.claude/plans
 
 Notion Tasks are NOT fetched here. The caller has Notion MCP tools and reads
-the page directly; adding a second Notion client would duplicate credentials
-and drift from the tasks:manage scripts.
+the page directly; adding a second Notion client would duplicate credentials.
 
 Every subcommand emits the same shape so the caller can treat sources alike:
 

@@ -1,7 +1,7 @@
 # Jira 티켓 템플릿
 
 Claude가 Jira 티켓을 만들거나 설명을 다시 쓸 때 따르는 정본이다(2026-11-23 사용자 결정). 사이트는 riiid-pioneer.atlassian.net이고, 대상 Space는 아래 "Space 고르기"로 정한다.
-Goal·Key Result·Todo의 구분과 문체, Key Result와 완료 기준 중 무엇을 쓸지는 `task:keyresult`가 정본이고, 이 문서는 그 구분을 Jira 유형에 맞춰 배치하는 방법만 정한다.
+이 문서는 Goal·Key Result·Todo를 Jira 유형에 맞춰 배치하는 방법을 정한다.
 
 ## Space 고르기
 
@@ -56,7 +56,7 @@ Goal·Key Result·Todo의 구분과 문체, Key Result와 완료 기준 중 무�
 ```
 
 - Goal은 Epic의 Goals를 되풀이하지 않고 이 조각이 바꾸는 것만 쓴다. 상위 Epic이 없으면 Goal이 작업 전체의 방향이다
-- `## Key Result`와 `## 완료 기준` 중 하나만 둔다. 고르는 기준은 `task:keyresult` "Key Result를 쓸지 정하기"다(Todo를 다 끝냈는데도 Goal에 도달하지 못할 수 있으면 Key Result). 둘 중 하나는 생략하지 않는다
+- `## Key Result`와 `## 완료 기준` 중 하나만 둔다. 고르는 기준: Todo를 다 끝냈는데도 Goal에 도달하지 못할 수 있으면 Key Result, 상태를 확인하면 끝나는 작업이면 완료 기준이다. 둘 중 하나는 생략하지 않는다
 - Todo는 행동이 2개 이하인 작은 티켓에서 생략할 수 있다
 - Issue의 Background에는 언제, 어디서, 무엇이 얼마나 영향을 받았는지를 측정값으로 쓴다
 - 링크에는 팀원이 열 수 있는 것만 넣는다. 개인 Artifact(하루 시작 보드 등), 개인 Notion 일지처럼 본인만 열 수 있는 페이지는 넣지 않는다. PLE는 공용 팀 스페이스라 열리지 않는 링크는 혼란만 남긴다

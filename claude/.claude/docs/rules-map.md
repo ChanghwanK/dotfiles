@@ -9,13 +9,12 @@
 | 규칙 범주 | 정본 | 로딩 |
 |-----------|------|------|
 | 우선순위, 응답 기본값, 조건부 덧붙임, 엔지니어링 철학(사용자가 선호하는 방식, 강제 규칙이 아닌 공유 관점), 작업 원칙, Hypothesis-First 적용 범위, 하드 가드레일, 라우팅 표, 세션과 플랜(플랜 모드 진입 조건), 규칙 생애주기 | `~/.claude/CLAUDE.md` | 상시 |
-| 문제와 원인 가설, 해결 가설, 근본 원인 사슬(5 Whys), 검증 목록(항목을 뽑는 곳·칸·합의), 2026-12-11 측정 뒤 핵심 규칙만 남김, 2026-12-12 문서 `hypothesis-first.md`를 원칙 세 개로 나눔 | cstack 원칙 `principle-problem-statement`(문제, 원인 가설), `principle-verification-list`(해결 가설, 검증 목록), `principle-fix-root-causes`(근본 원인 사슬). 경로는 `~/workspace/agent-plugins/cstack/skills/principle-<이름>/SKILL.md` | Read (CLAUDE.md 라우팅 표). 검증 규칙은 세 정본으로 나뉜다: 무엇을 이루나(Goals·KR·완료 기준)는 `task:keyresult`, 무엇을 검증하나는 `principle-verification-list`, 시나리오 문장 형식은 `verification-scenario.md`. `plan-format`·`spec-format`·리뷰 프롬프트는 배치와 포인터만 둔다 |
-| 문제 쓰는 법(원칙, 원인 가설, 구성 요소). 창구별 칸 배치는 아래 "문제 창구 (이 환경)"과 `spec-format.md` | `~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md` | Read (CLAUDE.md 라우팅 표) + 포인터(capture·tech-spec·Jira 템플릿·plan-format). 창구는 칸 배치만 정하고, `scripts/check_problem_ssot.py`가 포인터를 검사한다 |
+| 문제와 원인 가설, 해결 가설, 근본 원인 사슬(5 Whys), 검증 목록(항목을 뽑는 곳·칸·합의), 2026-12-11 측정 뒤 핵심 규칙만 남김, 2026-12-12 문서 `hypothesis-first.md`를 원칙 세 개로 나눔 | cstack 원칙 `principle-problem-statement`(문제, 원인 가설), `principle-verification-list`(해결 가설, 검증 목록), `principle-fix-root-causes`(근본 원인 사슬). 경로는 `~/workspace/agent-plugins/cstack/skills/principle-<이름>/SKILL.md` | Read (CLAUDE.md 라우팅 표). 검증 규칙은 두 정본으로 나뉜다: 무엇을 검증하나는 `principle-verification-list`, 시나리오 문장 형식은 `verification-scenario.md`. `plan-format`·`spec-format`·리뷰 프롬프트는 배치와 포인터만 둔다 |
+| 문제 쓰는 법(원칙, 원인 가설, 구성 요소). 창구별 칸 배치는 아래 "문제 창구 (이 환경)"과 `spec-format.md` | `~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md` | Read (CLAUDE.md 라우팅 표) + 포인터(tech-spec·Jira 템플릿·plan-format). 창구는 칸 배치만 정하고, `scripts/check_problem_ssot.py`가 포인터를 검사한다 |
 | 검증 시나리오·테스트 케이스·DoD 판정 기준 문장 | `~/workspace/agent-plugins/cstack/docs/verification-scenario.md` | Read |
 | 작업 계획·작업 결과 검토용 HTML 문서(형식 요구사항, 참고 금지 자료) | `docs/review-html.md` | Read (CLAUDE.md 라우팅 표) |
 | 서브 에이전트·Codex 독립 리뷰 요청(사용 맥락은 주고 작성자 관점은 빼는 1차 리뷰, 2차 요구 대조, brief 형식, 결과 합치기) | `skills/review:blind/SKILL.md` | Skill (CLAUDE.md 라우팅 표, 사용자 호출). |
-| Task·Tech Spec·Jira 티켓의 Goals·Key Result 작성, Key Result와 완료 기준 중 무엇을 쓸지(작업 유형 판별), 세 칸(Goals·KR·Todo) 구분 | `skills/task:keyresult/SKILL.md` | Skill (capture·tech-spec·Jira 템플릿이 포인터로 호출) |
-| 실행 계획(Todo)과 큰 작업의 분해(단계 > Task > 하위 항목), 판단 조건 3가지, Task 완료 조건(As-is → To-be)·연결된 결정·판정 근거, 선행관계와 순서 | `skills/task:split/SKILL.md` | Skill (사용자 호출, task:keyresult Todo 칸이 포인터로 호출) |
+| 실행 계획(Todo)과 큰 작업의 분해(단계 > Task > 하위 항목), 판단 조건 3가지, Task 완료 조건(As-is → To-be)·연결된 결정·판정 근거, 선행관계와 순서 | `skills/task:split/SKILL.md` | Skill (사용자 호출) |
 | 플랜 섹션 순서·이름, 플랜 TODO 운영(`plan-todo.py`) | `docs/plan-format.md` | 훅 (PostToolUse `EnterPlanMode`) + Read (CLAUDE.md 라우팅 표). Shift+Tab으로 켜면 훅이 돌지 않아 라우팅 표의 Read로 받는다 |
 | 코드·작업 원칙 본문(원칙 하나에 스킬 하나, 19개. 설계: 자료 구조 먼저, 덜어내기, 호출자 이전 후 삭제, 도구 만들기. 의도: 이름, 주석. 경계: 판단의 자리, 경계에서 검증, 책임 경계, 부수효과 격리, 멱등성, 함수 추출, 추상화. 검증: 실물 증명, 근본 원인, 전제 시험, 숫자 설명, 동작 테스트, 변경 안전성) | `~/workspace/agent-plugins/cstack/skills/principle-<이름>/SKILL.md` (cstack 플러그인) | Read (CLAUDE.md 라우팅 표와 `agentic-mode`의 Principles 목차가 가리킴. 모델 자동 호출 막음) |
 | 작업 하나의 전체 순서(grill → spec → ticket → 구현 → retro), 원칙 목차, 멈춤 조건, 서브 에이전트 규칙, 작업 종류별 플레이북 | `~/workspace/agent-plugins/cstack/skills/agentic-mode/SKILL.md`, `~/workspace/agent-plugins/cstack/skills/agentic-mode/playbooks/` (cstack 플러그인) | Skill (사용자 호출만) |
@@ -40,7 +39,6 @@
 
 | 창구 | 칸 정본 | 쓰는 요소와 자리 |
 |---|---|---|
-| Task (`tasks:capture`) | 스킬 "섹션별 작성 기준" | `문제`에 핵심 문제. `근본 원인`에 원인(메커니즘). 현상과 영향, 관측값은 `확인한 사실:` |
 | Jira 티켓 (`to-ticket`) | `docs/jira-ticket-template.md` | `문제 정의`에 현상과 영향, 핵심 문제. `원인`에 원인(구체 설정과 메커니즘) |
 | 플랜 | `docs/plan-format.md` "문제와 가설" | 핵심 문제와 근거, 풀 가치. 원인을 알면 함께 |
 | 문제 정의 연습 (`task:problem-coach`) | `agents/agent-coach.md` 판정 기준 | 현상과 영향(관측, 영향), 원인과 핵심 문제(연결, 범위. 코치는 이 둘을 "구조"라고 부른다). 나머지 요소는 판정하지 않는다. 연습이 목적이라 갈림길이 없어 보여도 대안 설명과 구분하는 관측을 항상 요구한다 |
@@ -52,7 +50,6 @@
 
 포인터를 두는 파일(`scripts/check_problem_ssot.py`가 이 목록을 읽는다. 창구를 더하면 여기에 경로를 더한다):
 
-- `skills/tasks:capture/SKILL.md`
 - `~/workspace/agent-plugins/cstack/skills/to-tech-spec/SKILL.md`
 - `~/workspace/agent-plugins/cstack/skills/to-tech-spec/assets/spec-format.md`
 - `docs/jira-ticket-template.md`
@@ -82,6 +79,9 @@
 | Source-First: 원리 질문에 답하기 전 웹 1차 자료 대조 강제 | 2026-09-11 | 모든 원리 질문을 느리게 만드는 병목. 검증은 `/review`를 명시 호출할 때만 한다 |
 | 복귀 재브리핑 훅(15분 임계) | 2026-10-17 | 장시간 턴마다 발화해 노이즈가 됨 |
 | 로컬 Todo 시스템(todo_store, TUI, todo 스킬) | 2026-09-18 | 할 일을 Notion Task로 단일화 |
+| `tasks:capture` 스킬(Notion Task 캡처 절차와 섹션별 작성 기준) | 2026-12-12 | 사용자 결정으로 삭제 |
+| `tasks:manage` 공용 스크립트(`notion-task.py`, `task-progress.py`) | 2026-12-12 | 사용자 결정으로 삭제. Task DB 조회와 본문 쓰기는 Notion 도구(`mcp__notion-personal__*`)로 한다 |
+| `task:keyresult` 스킬(Goals·Key Result·완료 기준 작성 기준, 세 칸 구분) | 2026-12-12 | 사용자 판단: 규칙 없이도 모델이 잘 쓴다. 창구(Jira 템플릿, spec-format)에 적힌 형식 한 줄씩만 남김. 결정 이력은 메모리 `feedback_goals_kr_todo_structure` |
 | 하드 가드레일 "플랜 TODO --plan-id" 지시문 | 2026-12-09 | `plan-todo.py` check·uncheck가 id 없이는 거부하도록 바꿔 지시문이 필요 없어짐 |
 | 작업 원칙: 반복 작업 자동화 제안, PR ready, 판단은 사용자가, 이전 결론 재사용 금지 | 2026-12-09 | 말미 제안 1줄·`git:pr` 스킬·Claude Code 기본 동작과 중복, 또는 적용 범위가 좁은 사례 규칙 |
 | 응답 기본값: 이모지 금지 | 2026-12-09 | Claude Code 시스템 프롬프트의 기본 동작과 중복 |
