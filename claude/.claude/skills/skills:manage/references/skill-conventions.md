@@ -26,7 +26,7 @@
 | 패턴 | 용도 | 예시 |
 |------|------|------|
 | `namespace:verb` | 단일 액션 | `git:commit`, `slack:send` |
-| `namespace:verb-noun` | 대상 명시 | `notion:add-engineering-note`, `notion:send-task-plan` |
+| `namespace:verb-noun` | 대상 명시 | `notion:send-task-plan` |
 | `workflow:phase` | 워크플로우 단계 | `daily:start`, `daily:retrospective` |
 | 단독 `noun` / `noun-noun` | 범용 도구 | `learn`, `security-manager` |
 
@@ -203,7 +203,7 @@ Claude가 이미 아는 개념(JSON, REST API, kubectl, Docker 등)은 설명하
 
 | 타입 | 사용 시점 | 예시 |
 |------|-----------|------|
-| `workflow` | 외부 API 호출 + 여러 단계 자동화 | `notion:add-engineering-note`, `daily:start`, `git:commit` |
+| `workflow` | 외부 API 호출 + 여러 단계 자동화 | `daily:start`, `git:commit` |
 | `reference` | 도메인 지식 + 쿼리/분석 | `aws:instance-guide` |
 | `tool` | 단순 파일/데이터 처리, CLI 래퍼 | `slack:send` |
 

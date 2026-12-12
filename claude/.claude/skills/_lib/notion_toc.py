@@ -1,4 +1,4 @@
-"""Notion 페이지 상단 콜아웃 목차(TOC) 공유 헬퍼 (tasks:manage, notion:add-engineering-note 공유).
+"""Notion 페이지 상단 콜아웃 목차(TOC) 공유 헬퍼 (tasks:manage 공유).
 
 패턴: 본문 생성 시 콜아웃을 placeholder로 먼저 넣어 페이지 맨 앞 자식으로 만들고,
 그 형제 블록들이 실제로 생성된 뒤(POST/PATCH 응답 또는 GET children으로 얻은 id 포함

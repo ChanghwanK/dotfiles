@@ -53,7 +53,6 @@
 | 창구 | 칸 정본 | 쓰는 요소와 자리 |
 |---|---|---|
 | Task (`tasks:capture`) | 스킬 "섹션별 작성 기준" | `문제`에 핵심 문제. `근본 원인`에 원인(메커니즘). 현상과 영향, 관측값은 `확인한 사실:` |
-| 업무 노트 (`notion:add-engineering-note`) | 스킬 "sections 키" | `problem`에 핵심 문제(조사 중이면 현상과 영향), `root_cause`에 원인. 수치와 드러나는 방식은 `before` |
 | Tech Spec (`to-tech-spec`) | `assets/spec-format.md` "문제 정의" | 여섯 요소 전부. 유형과 크기에 따라 줄인다 |
 | Jira 티켓 (`to-ticket`) | `docs/jira-ticket-template.md` | `문제 정의`에 현상과 영향, 핵심 문제. `원인`에 원인(구체 설정과 메커니즘) |
 | 플랜 | `docs/plan-format.md` "문제와 가설" | 핵심 문제와 근거, 풀 가치. 원인을 알면 함께 |
@@ -64,7 +63,6 @@
 포인터를 두는 파일(`scripts/check_problem_ssot.py`가 이 목록을 읽는다. 창구를 더하면 여기에 경로를 더한다):
 
 - `skills/tasks:capture/SKILL.md`
-- `skills/notion:add-engineering-note/SKILL.md`
 - `skills/to-tech-spec/SKILL.md`
 - `skills/to-tech-spec/assets/spec-format.md`
 - `docs/jira-ticket-template.md`

@@ -943,7 +943,7 @@ def _split_text_content(content):
 
 
 # Task 본문과 업무 노트 덧붙이기(append-content)의 인라인 코드는 글자색을 빨강으로 쓴다
-# (사용자 지정 2026-10-14, notion-eng-note.py와 같은 값). 펜스 코드 블록은 글자색 지정 대상이 아니다.
+# (사용자 지정 2026-10-14). 펜스 코드 블록은 글자색 지정 대상이 아니다.
 INLINE_CODE_COLOR = "red"
 
 

@@ -134,7 +134,6 @@ args에 "grill-me 인터뷰 완료"가 있거나 세션에서 `/grill-me` 인터
 - 인터뷰로 문제가 정의됐으면 `(정의 전)`을 쓰지 않는다
 - 남은 Gap은 `미결 질문:`, 확정된 결정은 `검토한 것:`으로 옮긴다
 - 정본 "원칙"은 합성한 `문제` 문장에 그대로 적용한다
-- 호출자가 업무 노트로 이어 갈 예정이면(`notion:add-engineering-note`가 부른 경우) 완료 출력의 "다음 단계 안내" 줄을 붙이지 않는다
 
 #### Step 1.5-A: 진짜 문제 검증
 
@@ -248,13 +247,10 @@ JSON의 `success`로 판단한다.
 ```
 
 - 경고 사유: 직접 입력 파싱 실패(→ 마감일 없음), 또는 simple 경로가 아닌데 `template_applied: false`(`템플릿 미적용: {template_error} → 같은 구조로 대체 생성, 버튼 없음`)
-- 템플릿 경로에서만 마지막에 한 줄을 붙이고, 실행은 사용자가 요청할 때만 한다:
-  `이어서 작업을 정리하려면 /notion:add-engineering-note (/grill-me 인터뷰 → tech-spec → 노트, 이 Task에 연결)`
 
 **실패**: `error`를 사람이 읽을 말로 옮긴다. 예: `캡처 실패: NOTION_TOKEN 미설정. 1Password에서 토큰을 확인하세요.`
 
 ## 범위
 
 - 이 스킬은 Task 생성만 한다. 상태 변경은 `notion-task.py update-status`, 이월은 `notion-task.py carry-over`, 삭제는 Notion에서 직접 한다
-- 업무 노트(`notion:add-engineering-note`)를 쓰면 노트의 문제/근본 원인/기대 가치가 최종본이 되어 `update-why`로 이 Task에 반영된다. 작업 Context는 교체되지 않는다
 - 같은 이름 Task가 있어도 중복 생성한다(의도된 설계)

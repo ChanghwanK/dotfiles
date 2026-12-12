@@ -114,7 +114,6 @@ Step 2(이력서 bullet)와 Step 3(PAAR)을 채팅으로 함께 출력한다.
 **저장은 이 스킬의 범위가 아니다.** allowed-tools가 읽기 전용이라 파일·Notion 쓰기를 수행할 수
 없다. 사용자가 저장을 원하면 직접 저장하지 말고 아래로 안내한다:
 
-- Notion Eng Note에 반영: `notion:add-engineering-note`
 - 성과 측정·성장 회고까지 포함한 전체 리뷰 후 문서화: `task:review`
 
 ### Step 5: 출력 전 검증 (MUST)

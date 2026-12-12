@@ -1,5 +1,5 @@
 """Notion DB 템플릿으로 만든 페이지의 섹션을 heading 기준으로 채우는 공유 헬퍼
-(tasks:manage notion-task.py, notion:add-engineering-note notion-eng-note.py 공유).
+(tasks:manage notion-task.py 공유).
 
 왜 템플릿을 적용한 뒤 채우는가:
 - Task 템플릿의 버튼 블록은 API에서 `unsupported` 타입이라 직접 만들 수 없다. 템플릿을 적용해야만
