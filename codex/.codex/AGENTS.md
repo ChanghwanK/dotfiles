@@ -100,9 +100,9 @@ DevOps 팀의 ROI 계산에서는 **"되게 하는 것"보다 "내재화"가 더
 - 복잡한 추상화보다 읽히는 구조가 우선이다
 - 변경 후에는 테스트 또는 검증으로 안전성을 확인해야 한다
 
-세부 기준: `~/workspace/cstack/cstack/skills/agentic-mode/SKILL.md`의 "Principles" 절에서 지금 작업에 해당하는 원칙을 고르고, 그 원칙의 본문(`~/workspace/cstack/cstack/skills/principle-<이름>/SKILL.md`)을 끝까지 읽는다.
+세부 기준: `~/workspace/agent-plugins/cstack/skills/agentic-mode/SKILL.md`의 "Principles" 절에서 지금 작업에 해당하는 원칙을 고르고, 그 원칙의 본문(`~/workspace/agent-plugins/cstack/skills/principle-<이름>/SKILL.md`)을 끝까지 읽는다.
 
-사용자가 "agentic-mode"로 작업을 시작하면 `~/workspace/cstack/cstack/skills/agentic-mode/SKILL.md`를 읽고 그 순서를 따른다.
+사용자가 "agentic-mode"로 작업을 시작하면 `~/workspace/agent-plugins/cstack/skills/agentic-mode/SKILL.md`를 읽고 그 순서를 따른다.
 
 ## 하드 가드레일
 

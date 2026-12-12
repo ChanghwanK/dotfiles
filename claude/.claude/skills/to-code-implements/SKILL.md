@@ -18,7 +18,7 @@ allowed-tools:
 
 # to-code-implements
 
-먼저 동작하게 만들고, 그 동작을 지키는 테스트를 고정한 뒤, 판단을 제자리로 옮긴다. 규칙의 정본은 원칙 Decision Placement(`~/workspace/cstack/cstack/skills/principle-decision-placement/SKILL.md`)와 Behavior Tests(`~/workspace/cstack/cstack/skills/principle-behavior-tests/SKILL.md`)이고, 시작할 때 두 본문을 끝까지 읽는다. 그 밖의 원칙은 `agentic-mode`의 Principles에서 해당하는 것만 읽는다. 레포의 규칙 문서(`CLAUDE.md`, `CODE_CONVENTION.md` 등)가 있으면 그쪽이 우선이다.
+먼저 동작하게 만들고, 그 동작을 지키는 테스트를 고정한 뒤, 판단을 제자리로 옮긴다. 규칙의 정본은 원칙 Decision Placement(`~/workspace/agent-plugins/cstack/skills/principle-decision-placement/SKILL.md`)와 Behavior Tests(`~/workspace/agent-plugins/cstack/skills/principle-behavior-tests/SKILL.md`)이고, 시작할 때 두 본문을 끝까지 읽는다. 그 밖의 원칙은 `agentic-mode`의 Principles에서 해당하는 것만 읽는다. 레포의 규칙 문서(`CLAUDE.md`, `CODE_CONVENTION.md` 등)가 있으면 그쪽이 우선이다.
 
 ## 멈춤
 

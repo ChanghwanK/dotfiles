@@ -13,7 +13,7 @@ model: opus
 
 ## 기준
 
-원칙 Decision Placement(`~/workspace/cstack/cstack/skills/principle-decision-placement/SKILL.md`)와 Behavior Tests(`~/workspace/cstack/cstack/skills/principle-behavior-tests/SKILL.md`), `~/.claude/skills/to-code-implements/references/`의 `smells.md`와 형태별 reference(`backend.md`, `frontend.md`). 레포 규칙 문서가 다르면 레포 쪽이 기준이고, 형태의 관용으로 판정한다(Go에 클래스 계층을, FE에 도메인 엔티티를 요구하지 않는다).
+원칙 Decision Placement(`~/workspace/agent-plugins/cstack/skills/principle-decision-placement/SKILL.md`)와 Behavior Tests(`~/workspace/agent-plugins/cstack/skills/principle-behavior-tests/SKILL.md`), `~/.claude/skills/to-code-implements/references/`의 `smells.md`와 형태별 reference(`backend.md`, `frontend.md`). 레포 규칙 문서가 다르면 레포 쪽이 기준이고, 형태의 관용으로 판정한다(Go에 클래스 계층을, FE에 도메인 엔티티를 요구하지 않는다).
 
 ## 판정할 것
 
