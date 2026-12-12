@@ -53,14 +53,14 @@
 | 창구 | 칸 정본 | 쓰는 요소와 자리 |
 |---|---|---|
 | Task (`tasks:capture`) | 스킬 "섹션별 작성 기준" | `문제`에 핵심 문제. `근본 원인`에 원인(메커니즘). 현상과 영향, 관측값은 `확인한 사실:` |
-| Tech Spec (`to-tech-spec`) | `assets/spec-format.md` "문제 정의" | 여섯 요소 전부. 유형과 크기에 따라 줄인다 |
+| Tech Spec (`cstack:to-tech-spec`) | 그 스킬의 `assets/spec-format.md` "문제 정의" | 여섯 요소 전부. 유형과 크기에 따라 줄인다 |
 | Jira 티켓 (`to-ticket`) | `docs/jira-ticket-template.md` | `문제 정의`에 현상과 영향, 핵심 문제. `원인`에 원인(구체 설정과 메커니즘) |
 | 플랜 | `docs/plan-format.md` "문제와 가설" | 핵심 문제와 근거, 풀 가치. 원인을 알면 함께 |
 | PR 본문 | 아래 "반영처" | 핵심 문제와 근거 |
 | RCA | 아래 "근본 원인 사슬" | 현상과 영향, 원인, 핵심 문제 |
 | 문제 정의 연습 (`task:problem-coach`) | `agents/agent-coach.md` 판정 기준 | 현상과 영향(관측, 영향), 원인과 핵심 문제(연결, 범위. 코치는 이 둘을 "구조"라고 부른다). 나머지 요소는 판정하지 않는다. 연습이 목적이라 갈림길이 없어 보여도 대안 설명과 구분하는 관측을 항상 요구한다 |
 
-포인터를 두는 파일(`scripts/check_problem_ssot.py`가 이 목록을 읽는다. 창구를 더하면 여기에 경로를 더한다):
+포인터를 두는 파일(상대 경로는 `~/.claude/` 기준이다. `scripts/check_problem_ssot.py`가 이 목록을 읽는다. 창구를 더하면 여기에 경로를 더한다):
 
 - `skills/tasks:capture/SKILL.md`
 - `~/workspace/agent-plugins/cstack/skills/to-tech-spec/SKILL.md`

@@ -13,6 +13,7 @@ set -uo pipefail
 [ $# -ge 3 ] || { echo "usage: $0 <dir> <log_prefix> <expected_addr>..."; exit 10; }
 dir=$1; log=$2; shift 2
 command -v jq >/dev/null || { echo "jq가 없다"; exit 10; }
+case "$log" in /*) ;; *) log="$PWD/$log" ;; esac  # 상대 경로면 cd 전에 절대 경로로 바꿔 로그가 모듈 디렉터리에 생기지 않게 한다
 cd "$dir" || exit 10
 lock="-lock=${TF_GATE_LOCK:-true}"
 planfile="gate-$(date +%Y%m%d%H%M%S).tfplan"
