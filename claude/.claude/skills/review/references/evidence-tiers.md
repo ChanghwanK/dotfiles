@@ -1,6 +1,6 @@
 # Evidence Tiers for `review`
 
-Tier assignment for every evidence item, the named-source seed list, and the confidence rules. Freshness, versioned-docs trap, and stale labels are not redefined here: apply `~/.claude/skills/research/references/source-tiers.md` as is.
+Tier assignment for every evidence item, the named-source seed list, and the confidence rules. Freshness, versioned-docs trap, and stale labels are not redefined here: apply `~/workspace/agent-plugins/cstack/skills/engineering-research/references/source-tiers.md` as is.
 
 ---
 
@@ -9,7 +9,7 @@ Tier assignment for every evidence item, the named-source seed list, and the con
 | Tier | Name | Includes | Link required | Can alone carry SUPPORTED / REFUTED |
 |------|------|----------|---------------|-------------------------------------|
 | **T1** | Primary | Official docs, API reference, release notes, changelog, RFC / KEP / PEP, vendor docs (`docs.aws.amazon.com` etc.) | Yes (URL) | Yes |
-| **T2** | Named engineers and big-tech engineering | Writings by engineers listed below, big-tech engineering blogs (seed: `~/.claude/skills/research/references/tech-blogs.md`), peer-reviewed papers, conference talks with published material | Yes (URL) | Yes, when 2 independent T2 items converge; otherwise `PARTIAL` |
+| **T2** | Named engineers and big-tech engineering | Writings by engineers listed below, big-tech engineering blogs (seed: `references/tech-blogs.md`), peer-reviewed papers, conference talks with published material | Yes (URL) | Yes, when 2 independent T2 items converge; otherwise `PARTIAL` |
 | **TX** | Our experience | Project memory (`MEMORY.md` entries), `devops-wiki/04-issues/`, `04-postmortems/`, `03-guardrails/` Lessons, merged PRs, past sessions via `claude-mem:mem-search` | Yes (repo path or PR URL) | Only for claims about our own infra, and only with the measurement that produced the conclusion |
 | **T3** | Model knowledge | What the model believes without a fetched source | No (label `(model knowledge, unverified)`) | No. Max `UNDETERMINED` |
 
@@ -49,7 +49,7 @@ Start here; extend by domain when the target is outside this list. A person qual
 | Gil Tene | Latency measurement, HdrHistogram, JVM | `latencytipoftheday.blogspot.com`, Azul talks |
 | Rich Hickey | Language and system design (Clojure) | `github.com/richhickey` talk transcripts |
 
-Big-tech engineering blogs: use the seed tables in `~/.claude/skills/research/references/tech-blogs.md` (Netflix, Cloudflare, AWS Builders' Library, Google SRE, Meta, Uber, Stripe, 토스, 우아한형제들, 카카오, 네이버 D2, and others).
+Big-tech engineering blogs: use the seed tables in `references/tech-blogs.md` (Netflix, Cloudflare, AWS Builders' Library, Google SRE, Meta, Uber, Stripe, 토스, 우아한형제들, 카카오, 네이버 D2, and others).
 
 ---
 
@@ -57,7 +57,7 @@ Big-tech engineering blogs: use the seed tables in `~/.claude/skills/research/re
 
 - A link is a URL that was fetched with `WebFetch`, or a repo path (`devops-wiki/04-postmortems/postmortem-x.md`, `src/santa/http-api/infra-k8s-prod/values.yaml:42`), or a PR URL (`https://github.com/riiid/kubernetes/pull/8796`).
 - A search snippet is not a link. A URL remembered from training is not a link until fetched.
-- Versioned or archived official URLs are normalized to `current` / `latest` before citing (table in the research skill's `source-tiers.md`).
+- Versioned or archived official URLs are normalized to `current` / `latest` before citing (table in `~/workspace/agent-plugins/cstack/skills/engineering-research/references/source-tiers.md`).
 - References list format: `[n] <title> · <URL or path> (<tier>, <date or version>[, stale label])`.
 
 ---

@@ -58,7 +58,7 @@ Strip evaluative words; write each claim so it can be false. List at least one a
 
 | Kind | Sources, in order (search against before for) | Link form |
 |------|------------------|-----------|
-| **M** | (1) against: T1 docs for `A1`, release notes and changelog between the doc version and `A1`; (2) for: same T1, then T2 (`references/evidence-tiers.md`); (3) TX: `devops-wiki/04-postmortems/`, `04-issues/`, `03-guardrails/` Lessons, project memory, `claude-mem:mem-search`. Ambiguous docs are not a reason to read source: `UNDETERMINED` instead. Freshness and versioned-docs trap: `~/.claude/skills/research/references/source-tiers.md` | URL, wiki path |
+| **M** | (1) against: T1 docs for `A1`, release notes and changelog between the doc version and `A1`; (2) for: same T1, then T2 (`references/evidence-tiers.md`); (3) TX: `devops-wiki/04-postmortems/`, `04-issues/`, `03-guardrails/` Lessons, project memory, `claude-mem:mem-search`. Ambiguous docs are not a reason to read source: `UNDETERMINED` instead. Freshness and versioned-docs trap: `~/workspace/agent-plugins/cstack/skills/engineering-research/references/source-tiers.md` | URL, wiki path |
 | **O** | The query in the conversation. A conclusion without a query (including negatives like "no OOM") is re-measured now: VictoriaMetrics, Loki, `kubectl get/describe/logs`. Record query and result | query text + result, or `path:line` |
 | **I** | No separate source; judged in Step 3 and 4 from verified M and O against the alternatives | derived |
 | **P** | Config (`Grep`/`Read`) or one measurement | `path:line` or query |
