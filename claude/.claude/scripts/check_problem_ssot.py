@@ -66,7 +66,9 @@ def main() -> int:
         problems.append(f"정본에 '{FILE_LIST_MARK}' 목록이 없거나 비어 있다")
         files = []
     for rel in files:
-        path = ROOT / rel
+        path = pathlib.Path(rel).expanduser()  # ~로 시작하면 플러그인 등 ~/.claude 밖의 파일
+        if not path.is_absolute():
+            path = ROOT / rel
         if not path.exists():
             problems.append(f"파일이 없다: {rel}")
             continue

@@ -1,6 +1,6 @@
 #!/bin/bash
 # to-infra-implements 게이트 apply. 사용자가 그 행의 apply를 명시했을 때만 쓴다.
-# usage: gated_apply.sh <dir> <log_prefix> <expected_addr>...
+# usage: tf_gated_apply.sh <dir> <log_prefix> <expected_addr>...
 #   dir           terraform 루트 모듈 디렉터리
 #   log_prefix    로그 경로 접두어(<prefix>.plan.log, .apply.log, .post.log)
 #   expected_addr 리뷰를 거친 사전 확인 plan의 변경 주소(동작 없이 주소만)

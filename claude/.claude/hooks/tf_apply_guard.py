@@ -28,7 +28,7 @@ import subprocess
 import sys
 
 GATE_SCRIPT = os.path.realpath(os.path.expanduser(
-    "~/.claude/skills/to-infra-implements/assets/gated_apply.sh"))
+    "~/.claude/hooks/tf_gated_apply.sh"))
 SHOW_TIMEOUT_SEC = 50  # 훅 timeout 60 안에서 끝나야 한다
 
 COMMAND_SEPARATORS = {";", "&&", "||", "|", "&", "|&", ";;", "(", ")", "{", "}"}

@@ -63,8 +63,8 @@
 포인터를 두는 파일(`scripts/check_problem_ssot.py`가 이 목록을 읽는다. 창구를 더하면 여기에 경로를 더한다):
 
 - `skills/tasks:capture/SKILL.md`
-- `skills/to-tech-spec/SKILL.md`
-- `skills/to-tech-spec/assets/spec-format.md`
+- `~/workspace/agent-plugins/cstack/skills/to-tech-spec/SKILL.md`
+- `~/workspace/agent-plugins/cstack/skills/to-tech-spec/assets/spec-format.md`
 - `docs/jira-ticket-template.md`
 - `skills/to-ticket/SKILL.md`
 - `docs/plan-format.md`
