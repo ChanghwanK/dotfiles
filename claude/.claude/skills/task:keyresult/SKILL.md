@@ -32,7 +32,7 @@ OKR의 Objective·Key Result·Initiative 구조와 같다.
 
 모든 작업에 Key Result를 쓰지 않는다(2026-12-09 사용자 결정). Key Result는 Todo(Output)와 Goals(Outcome) 사이의 틈을 재는 도구라서, 틈이 없는 작업에 쓰면 행동을 숫자로 바꿔 적은 문장이 된다(예: "취약 클러스터 6 → 0개 달성"은 "6개 클러스터를 업그레이드한다"와 같다).
 
-**판별 질문: Todo를 다 끝냈는데도 Goals에 도달하지 못할 수 있는가.** `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md`의 판별 질문("했는데 안 풀렸다가 가능한가")과 같은 축이다.
+**판별 질문: Todo를 다 끝냈는데도 Goals에 도달하지 못할 수 있는가.** `~/workspace/agent-plugins/cstack/skills/principle-verification-list/SKILL.md` "가설"의 판별 질문("적용해도 안 풀리는 경우를 상상할 수 있는가")과 같은 축이다.
 
 | 작업 유형 | 예 | 판별 질문 | 쓰는 칸 |
 |-----------|----|-----------|---------|
@@ -107,7 +107,7 @@ OKR의 Objective·Key Result·Initiative 구조와 같다.
   - 사실과 다른 효과: 이번 변경이 바꾸지 않는 대상의 변화를 결과로 쓰지 않는다(예: 수정하지 않는 앱이 "더 이상 ~하지 않는다").
   - 도입하는 수단의 사용률(예: PgBouncer 경유율). 해결하려는 문제의 지표로 쓰고, 수단의 사용률은 완료 기준이나 구현 검증에 둔다. 수단을 목표로 두고 그 목표로 수단을 정당화하는 순환을 만들지 않는다.
 - 짝:
-  - 변경이 정상 동작을 깨뜨릴 경로를 댈 수 있으면, 막는 결과와 막지 않는 결과(나빠지면 안 되는 것, 예: 새 정책이 정상 요청을 거부한 건수 0)를 함께 둔다. 막지 않는 결과는 그 경로가 내는 신호로 쓴다(정본: `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "항목을 뽑는 곳"). 경로를 댈 수 없으면 막지 않는 쪽 KR을 만들지 않는다.
+  - 변경이 정상 동작을 깨뜨릴 경로를 댈 수 있으면, 막는 결과와 막지 않는 결과(나빠지면 안 되는 것, 예: 새 정책이 정상 요청을 거부한 건수 0)를 함께 둔다. 막지 않는 결과는 그 경로가 내는 신호로 쓴다(정본: `~/workspace/agent-plugins/cstack/skills/principle-verification-list/SKILL.md` "항목을 뽑는 곳"). 경로를 댈 수 없으면 막지 않는 쪽 KR을 만들지 않는다.
   - 이미 충족된 상태를 지키는 KR은 괄호에 `(회귀 방지)`를 붙인다.
 
 ```markdown

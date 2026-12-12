@@ -12,7 +12,7 @@ allowed-tools:
 
 목표: 사용자가 문제를 상태가 아니라 구조로 정의하는 능력을 스스로 갖추게 한다. 문제를 대신 정의해 주는 것은 목표가 아니다.
 판단 기준: 이 스킬의 어떤 변경이든 "사용자가 코치 없이 쓴 정의(eval)가 나아지는가"로 판단한다.
-문제 쓰는 법의 정본은 `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "문제" 절이다. 코치의 판정 기준은 그 정본에서 착수 전 문제 정의에 해당하는 부분(원인과 핵심 문제)을 가져온 것이고, 정본이 바뀌면 `agents/agent-coach.md`를 맞춘다.
+문제 쓰는 법의 정본은 `~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md`이다. 코치의 판정 기준은 그 정본에서 착수 전 문제 정의에 해당하는 부분(원인과 핵심 문제)을 가져온 것이고, 정본이 바뀌면 `agents/agent-coach.md`를 맞춘다.
 
 사용자가 쓴 문제 정의를 코치 서브에이전트가 판정하고, 순서와 횟수는 `coach_log.py`가 강제한다. 메인 대화는 기록과 전달만 맡는다.
 

@@ -9,8 +9,8 @@
 | 규칙 범주 | 정본 | 로딩 |
 |-----------|------|------|
 | 우선순위, 응답 기본값, 조건부 덧붙임, 엔지니어링 철학(사용자가 선호하는 방식, 강제 규칙이 아닌 공유 관점), 작업 원칙, Hypothesis-First 적용 범위, 하드 가드레일, 라우팅 표, 세션과 플랜(플랜 모드 진입 조건), 규칙 생애주기 | `~/.claude/CLAUDE.md` | 상시 |
-| 문제와 가설, 원인 가설 단계, 근본 원인 사슬(5 Whys), 검증 목록(항목을 뽑는 곳·칸·합의), 2026-12-11 측정 뒤 핵심 규칙만 남김 | `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` | Read (CLAUDE.md 라우팅 표). 검증 규칙은 세 정본으로 나뉜다: 무엇을 이루나(Goals·KR·완료 기준)는 `task:keyresult`, 무엇을 검증하나는 이 문서, 시나리오 문장 형식은 `verification-scenario.md`. `plan-format`·`spec-format`·리뷰 프롬프트는 배치와 포인터만 둔다 |
-| 문제 쓰는 법(원칙, 구성 요소)과 창구별 배치표(Task·Tech Spec·Jira·플랜·PR·RCA) | `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "문제" | Read (CLAUDE.md 라우팅 표) + 포인터(capture·tech-spec·Jira 템플릿·plan-format). 창구는 칸 배치만 정하고, `scripts/check_problem_ssot.py`가 포인터를 검사한다 |
+| 문제와 원인 가설, 해결 가설, 근본 원인 사슬(5 Whys), 검증 목록(항목을 뽑는 곳·칸·합의), 2026-12-11 측정 뒤 핵심 규칙만 남김, 2026-12-12 문서 `hypothesis-first.md`를 원칙 세 개로 나눔 | cstack 원칙 `principle-problem-statement`(문제, 원인 가설), `principle-verification-list`(해결 가설, 검증 목록), `principle-fix-root-causes`(근본 원인 사슬). 경로는 `~/workspace/agent-plugins/cstack/skills/principle-<이름>/SKILL.md` | Read (CLAUDE.md 라우팅 표). 검증 규칙은 세 정본으로 나뉜다: 무엇을 이루나(Goals·KR·완료 기준)는 `task:keyresult`, 무엇을 검증하나는 `principle-verification-list`, 시나리오 문장 형식은 `verification-scenario.md`. `plan-format`·`spec-format`·리뷰 프롬프트는 배치와 포인터만 둔다 |
+| 문제 쓰는 법(원칙, 원인 가설, 구성 요소). 창구별 칸 배치는 아래 "문제 창구 (이 환경)"과 `spec-format.md` | `~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md` | Read (CLAUDE.md 라우팅 표) + 포인터(capture·tech-spec·Jira 템플릿·plan-format). 창구는 칸 배치만 정하고, `scripts/check_problem_ssot.py`가 포인터를 검사한다 |
 | 검증 시나리오·테스트 케이스·DoD 판정 기준 문장 | `~/workspace/agent-plugins/cstack/docs/verification-scenario.md` | Read |
 | 작업 계획·작업 결과 검토용 HTML 문서(형식 요구사항, 참고 금지 자료) | `docs/review-html.md` | Read (CLAUDE.md 라우팅 표) |
 | 서브 에이전트·Codex 독립 리뷰 요청(사용 맥락은 주고 작성자 관점은 빼는 1차 리뷰, 2차 요구 대조, brief 형식, 결과 합치기) | `skills/review:blind/SKILL.md` | Skill (CLAUDE.md 라우팅 표, 사용자 호출). |
@@ -33,6 +33,33 @@
 | 큰 출력(이미지·스크린샷, grafana·victoriametrics 조회)의 서브에이전트 위임 안내 | `scripts/nudge-delegate.py` (안내 문구·기준 횟수) | 훅 (PreToolUse, 메인 세션에서 같은 종류 3번째 호출부터 안내, 차단 없음) |
 | 팀 운영 표준(GitOps 가드레일, 팀 원칙, wiki 규칙) | kubernetes 레포 `CLAUDE.md`, `devops-wiki/` | 프로젝트 로딩 (팀 소유, 개인 문서가 바꾸지 않음) |
 | 사실·결정 이력·사례(누가 무엇을 언제 정했나, 장애 기록) | 프로젝트 auto memory | 상시 (MEMORY.md는 목차만) |
+
+## 문제 창구 (이 환경)
+
+문제 쓰는 법의 정본은 cstack 플러그인의 원칙 `principle-problem-statement`이고, 그 원칙은 칸 배치를 담지 않습니다(Tech Spec의 칸은 `to-tech-spec`의 `spec-format.md`). 이 환경에서 더 쓰는 창구의 배치는 아래와 같습니다. 창구를 더하거나 칸을 바꾸면 이 표를 먼저 고칩니다.
+
+| 창구 | 칸 정본 | 쓰는 요소와 자리 |
+|---|---|---|
+| Task (`tasks:capture`) | 스킬 "섹션별 작성 기준" | `문제`에 핵심 문제. `근본 원인`에 원인(메커니즘). 현상과 영향, 관측값은 `확인한 사실:` |
+| Jira 티켓 (`to-ticket`) | `docs/jira-ticket-template.md` | `문제 정의`에 현상과 영향, 핵심 문제. `원인`에 원인(구체 설정과 메커니즘) |
+| 플랜 | `docs/plan-format.md` "문제와 가설" | 핵심 문제와 근거, 풀 가치. 원인을 알면 함께 |
+| 문제 정의 연습 (`task:problem-coach`) | `agents/agent-coach.md` 판정 기준 | 현상과 영향(관측, 영향), 원인과 핵심 문제(연결, 범위. 코치는 이 둘을 "구조"라고 부른다). 나머지 요소는 판정하지 않는다. 연습이 목적이라 갈림길이 없어 보여도 대안 설명과 구분하는 관측을 항상 요구한다 |
+
+반영처:
+
+- 플랜: `## 문제와 가설`, `## 검증 목록` (형식은 `docs/plan-format.md`)
+- Task: `문제` / `근본 원인` / `기대 가치` 섹션(섹션 이름은 Notion 템플릿이 정함). `기대 가치`에는 `Key Result:`(또는 `완료 기준:`)만 둔다. 해결 가설은 `작업 Context`의 `해결 가설:`에 둔다
+
+포인터를 두는 파일(`scripts/check_problem_ssot.py`가 이 목록을 읽는다. 창구를 더하면 여기에 경로를 더한다):
+
+- `skills/tasks:capture/SKILL.md`
+- `~/workspace/agent-plugins/cstack/skills/to-tech-spec/SKILL.md`
+- `~/workspace/agent-plugins/cstack/skills/to-tech-spec/assets/spec-format.md`
+- `docs/jira-ticket-template.md`
+- `skills/to-ticket/SKILL.md`
+- `docs/plan-format.md`
+- `skills/task:problem-coach/SKILL.md`
+- `skills/task:problem-coach/agents/agent-coach.md`
 
 ## 규칙 생애주기
 

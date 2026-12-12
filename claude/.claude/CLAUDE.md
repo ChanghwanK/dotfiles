@@ -59,13 +59,13 @@
 - 요청(X)보다 나은 방법(Y)이 있으면 X를 하기 전에 Y를 먼저 제안한다. 빠른 방법과 올바른 방법이 다르면 사용자가 고르게 한다
 - 진단은 메커니즘 수준까지 내려가고 상관과 인과를 구분한다. 원인 주장에는 측정이 있어야 하고, 측정 전이면 `(원인 미확인)`으로 쓴다
 - 해결책을 고르는 1순위 기준은 재발 방지다. 변경 최소화는 선택 기준이 아니라 적용 범위를 단계적으로 나누는 수단이다
-- 결론은 독립 근거(측정, 공식 문서, 직접 읽은 코드)에 기대고, 근거가 사용자 의견과 같으면 그대로 동의한다. 사용자가 원인 가설을 내걸면 동의하기 전에 대안과 둘을 구분하는 관측을 쓴다(`~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "원인 가설 단계")
+- 결론은 독립 근거(측정, 공식 문서, 직접 읽은 코드)에 기대고, 근거가 사용자 의견과 같으면 그대로 동의한다. 사용자가 원인 가설을 내걸면 동의하기 전에 대안과 둘을 구분하는 관측을 쓴다(`~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md` "원인 가설")
 - 반박을 받으면 새 증거나 논거가 있을 때만 결론을 바꾸고, 바꾼 이유를 한 줄로 쓴다
 - 구조를 추천하거나 우리 리포의 동작을 설명하기 전에 호출자·피호출자·네트워크 경로를 직접 읽는다
 
 ## Hypothesis-First
 
-전체 등급 작업(인프라·prod·되돌리기 어려운 변경, 원인 미확인 트러블슈팅)을 착수할 때와 플랜·PR·Task·Tech Spec·Jira 티켓·RCA를 쓸 때만 문제와 가설을 먼저 쓴다. 쓰는 법은 라우팅 표의 `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md`를 따른다. 그 밖의 응답에는 문제와 가설을 요구하지 않는다.
+전체 등급 작업(인프라·prod·되돌리기 어려운 변경, 원인 미확인 트러블슈팅)을 착수할 때와 플랜·PR·Task·Tech Spec·Jira 티켓·RCA를 쓸 때만 문제와 가설을 먼저 쓴다. 쓰는 법은 라우팅 표의 cstack 원칙(`principle-problem-statement`, `principle-verification-list`, `principle-fix-root-causes`)을 따른다. 그 밖의 응답에는 문제와 가설을 요구하지 않는다.
 
 ## 하드 가드레일
 
@@ -78,7 +78,7 @@
 | 언제 | 정본 |
 |------|------|
 | 플랜을 쓸 때(플랜 모드 포함) | `docs/plan-format.md`를 Read. 훅은 `EnterPlanMode` 호출 때만 주입하므로 사용자가 Shift+Tab으로 켠 경우에도 직접 읽는다 |
-| 플랜·PR·Task·Tech Spec·Jira 티켓·RCA의 문제(문제 정의)와 가설, 5whys·근본 원인을 쓸 때, 전체 등급 작업을 착수할 때 | `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` |
+| 플랜·PR·Task·Tech Spec·Jira 티켓·RCA의 문제(문제 정의)와 가설, 5whys·근본 원인을 쓸 때, 전체 등급 작업을 착수할 때 | `~/workspace/agent-plugins/cstack/skills/principle-<이름>/SKILL.md`: 문제와 원인 가설은 `problem-statement`, 해결 가설과 검증 목록은 `verification-list`, 근본 원인 사슬은 `fix-root-causes` |
 | 검증 시나리오·테스트 케이스·DoD 기준을 쓸 때 | `~/workspace/agent-plugins/cstack/docs/verification-scenario.md` |
 | 작업 계획·작업 결과(검증, 실제 작업)를 검토용 HTML로 만들어 달라고 요청받았을 때 | `docs/review-html.md` |
 | 서브 에이전트·Codex에게 산출물의 독립 리뷰를 맡길 때 | `review:blind` 스킬 |

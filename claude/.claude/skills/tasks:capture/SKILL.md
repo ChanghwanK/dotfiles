@@ -72,10 +72,10 @@ Claude는 sections JSON만 만든다. 값은 Markdown이고, 생략한 키는 �
 
 ### 섹션별 작성 기준
 
-- **문제**: 관측된 사건이 아니라 그 사건을 가능하게 한 핵심 문제를 현재형으로 쓴다(정본: `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "문제", Task에서 쓰는 범위는 아래 "현상을 빼고 문제를 쓴다").
+- **문제**: 관측된 사건이 아니라 그 사건을 가능하게 한 핵심 문제를 현재형으로 쓴다(정본: `~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md`, Task에서 쓰는 범위는 아래 "현상을 빼고 문제를 쓴다").
   신규 구축·학습·개인 일은 "지금 없어서 불편한 것 / 막혀 있는 것"을 한두 줄로 쓴다
 - **근본 원인**: 신호가 아니라 신호를 만든 메커니즘. 측정으로 확정한 원인만 사실로 쓰고, 아니면 `(원인 미확인)` 아래에 세션에서 논의한 만큼
-  원인 후보와 변별 증거를 적는다(`~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "원인 가설 단계"). 원인 개념이 없는 작업(신규 구축, 학습, 개인 일)은 키를 생략한다
+  원인 후보와 변별 증거를 적는다(`~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md` "원인 가설"). 원인 개념이 없는 작업(신규 구축, 학습, 개인 일)은 키를 생략한다
 - **기대 가치**: 끝나면 사람·팀이 무엇을 얻는가를 1~4 불릿으로 쓴다. 해결할 문제가 정해졌으면 아래 라벨을 붙인다
   - 해결 가설은 여기에 쓰지 않는다. 기대 가치는 무엇을 이루면 끝났는지만 정하고, 해결책을 함께 적으면 Key Result가 그 해결책의 성공을 재는 쪽으로 끌려간다. 해결 가설은 `작업 Context`의 `해결 가설:`에 둔다
   - `Key Result:` 한 줄 지표 제목(지표 하나·목표값 하나) + 구체 기준 하위 불릿. 형식은 `task:keyresult` 스킬 "Key Result"가 정본이다.
@@ -104,7 +104,7 @@ Claude는 sections JSON만 만든다. 값은 Markdown이고, 생략한 키는 �
 
 ### 현상을 빼고 문제를 쓴다
 
-문제 쓰는 법의 정본은 `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "문제" 절이다(원칙, 구성 요소, "현상과 문제 가르기", "문제 점검 질문"). Task에서는 그중 아래만 쓴다.
+문제 쓰는 법의 정본은 `~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md`이다(원칙, 구성 요소, "현상과 문제 가르기", "문제 점검 질문"). Task에서는 그중 아래만 쓴다.
 
 - `문제`에는 핵심 문제를 쓴다. 특정 해결책이나 도구의 이름과 그 부재("X가 없다")로 쓰지 않는다(표준, 기준, 담당의 부재는 쓸 수 있다. 정본 "원칙")
 - 정본 "원칙"을 `문제`의 문장마다 적용한다
@@ -137,7 +137,7 @@ args에 "grill-me 인터뷰 완료"가 있거나 세션에서 `/grill-me` 인터
 
 #### Step 1.5-A: 진짜 문제 검증
 
-`~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "문제" 절의 "문제 검증 게이트"(G1~G5)를 초안 전에 자문하고, 걸리면 사용자에게 묻기 전에 조회·측정으로 해소한다. 게이트의 정본은 그 절이고 여기에 다시 적지 않는다. Task에서 달라지는 것만 아래에 둔다.
+`~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md`의 "문제 검증 게이트"(G1~G5)를 초안 전에 자문하고, 걸리면 사용자에게 묻기 전에 조회·측정으로 해소한다. 게이트의 정본은 그 원칙이고 여기에 다시 적지 않는다. Task에서 달라지는 것만 아래에 둔다.
 
 - 알럿·인시던트에서 파생된 Task는 G1·G2를 건너뛸 수 없다(근본 원인은 알럿 아래의 메커니즘에, 여파는 같은 메커니즘이 건드린 옆 대상에 있다)
 - G3의 대상은 `확인한 사실:`의 근거다

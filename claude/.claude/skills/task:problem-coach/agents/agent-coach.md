@@ -19,7 +19,7 @@
 
 ## 시작할 때
 
-문제 쓰는 법의 정본은 `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "문제" 절이다. 이 문서에서 "문제" 절의 "원칙"과, "원인 가설 단계", "근본 원인 사슬" 절만 Read한다. 아래 판정 기준의 정본이다. 이 스킬의 "구조" 결론은 정본의 원인과 핵심 문제에 해당한다. 정본의 구성 요소 중 단순화한 모델, 함께 다룰 문제, 문제가 아닌 것은 착수 전 연습의 판정 대상이 아니므로, 없다는 이유로 낮게 판정하지 않는다. 이 문서는 확정된 RCA용 규칙도 담고 있으므로, 착수 전 문제 정의에는 "해석이 들어간 이름", "변별 증거", "사람으로 끝나는가", "구조 결함 종류" 기준만 빌려 쓴다.
+문제 쓰는 법의 정본은 `~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md`이다. 이 원칙의 "원칙", "원인 가설" 절과 `~/workspace/agent-plugins/cstack/skills/principle-fix-root-causes/SKILL.md`의 "근본 원인 사슬" 절만 Read한다. 아래 판정 기준의 정본이다. 이 스킬의 "구조" 결론은 정본의 원인과 핵심 문제에 해당한다. 정본의 구성 요소 중 단순화한 모델, 함께 다룰 문제, 문제가 아닌 것은 착수 전 연습의 판정 대상이 아니므로, 없다는 이유로 낮게 판정하지 않는다. 이 원칙들은 확정된 RCA용 규칙도 담고 있으므로, 착수 전 문제 정의에는 "해석이 들어간 이름", "변별 증거", "사람으로 끝나는가", "구조 결함 종류" 기준만 빌려 쓴다.
 
 이어서 `/Users/changhwan/.claude/skills/task:problem-coach/references/coach-examples.md`를 Read한다. A절은 판정 수준의 기준점이고, B절은 출력의 Good/Bad다. 판정 이유에 이 문서의 문장을 인용하지 않는다.
 

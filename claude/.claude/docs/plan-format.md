@@ -28,13 +28,13 @@ Summary → Context → [문제와 가설] → [검증 목록] → Goals → [No
 - (의도한 결과)
 - (사용자가 이미 확정한 결정)
 
-## 문제와 가설  ← 조건부: 해결하려는 문제가 있을 때 (~/workspace/agent-plugins/cstack/docs/hypothesis-first.md)
-- **문제**: (핵심 문제: 현재 겪고 있는 구체적인 병목, 장애, 비효율, 사용자 불편을 한두 문장으로. 특정 해결책·도구의 이름과 그 부재로 쓰지 않는다 + 근거(출처·범위·시간창, 부정 근거는 탐지기 검증 선행) + 풀 가치가 있는가(문제 가설). 원인을 알면 포함, 모르면 (원인 미확인). 쓰는 법은 ~/workspace/agent-plugins/cstack/docs/hypothesis-first.md "문제")
-- **원인 가설**: (원인 미확인일 때만: 후보 둘 이상과 서로를 가르는 관측, 신뢰도 등급. ~/workspace/agent-plugins/cstack/docs/hypothesis-first.md "원인 가설 단계")
+## 문제와 가설  ← 조건부: 해결하려는 문제가 있을 때 (~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md, ~/workspace/agent-plugins/cstack/skills/principle-verification-list/SKILL.md)
+- **문제**: (핵심 문제: 현재 겪고 있는 구체적인 병목, 장애, 비효율, 사용자 불편을 한두 문장으로. 특정 해결책·도구의 이름과 그 부재로 쓰지 않는다 + 근거(출처·범위·시간창, 부정 근거는 탐지기 검증 선행) + 풀 가치가 있는가(문제 가설). 원인을 알면 포함, 모르면 (원인 미확인). 쓰는 법은 ~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md)
+- **원인 가설**: (원인 미확인일 때만: 후보 둘 이상과 서로를 가르는 관측, 신뢰도 등급. ~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md "원인 가설")
 - **가설**: (무엇을 적용하면 → 어떤 동작 때문에 → 그 문제가 해결되는가. 무엇으로 맞았다고 볼지는 `## 검증 목록`에 쓴다)
 - **한계**: (해결하지 못하는 범위 + 이 변경이 새로 만드는 위험)
 
-## 검증 목록  ← 조건부: 문제와 가설이 있을 때 (항목을 뽑는 곳, 항목 요건, 합의 절차는 ~/workspace/agent-plugins/cstack/docs/hypothesis-first.md "검증 목록")
+## 검증 목록  ← 조건부: 문제와 가설이 있을 때 (항목을 뽑는 곳, 항목 요건, 합의 절차는 ~/workspace/agent-plugins/cstack/skills/principle-verification-list/SKILL.md)
 항목은 이 작업이 틀릴 수 있는 지점에서만 뽑는다. 해당하는 지점이 없는 라벨은 `해당 없음: 이유` 한 줄로 둔다.
 - **[전제] (작업이 기대는 사실 중 틀릴 수 있는 것. 변경 전에 본다)**
   - 어떻게: (다시 돌릴 수 있는 쿼리·명령)
@@ -100,7 +100,7 @@ Summary → Context → [문제와 가설] → [검증 목록] → Goals → [No
 - as-is/to-be 비교를 요구받으면 섹션 이름을 새로 만들지 않고 `## 문제와 가설`(또는 없으면 Context) 안에 둡니다
 
 ### 문제와 가설
-- 쓰기 전에 `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md`를 Read합니다. 언제 쓰는가, 등급, 항목 요건은 그 문서가 정본이며 여기서 다시 말하지 않습니다
+- 쓰기 전에 `~/workspace/agent-plugins/cstack/skills/principle-problem-statement/SKILL.md`와 `~/workspace/agent-plugins/cstack/skills/principle-verification-list/SKILL.md`를 Read합니다. 언제 쓰는가, 등급, 항목 요건은 그 원칙들이 정본이며 여기서 다시 말하지 않습니다
 - 위 템플릿의 괄호는 채울 내용이지 문장 모양이 아닙니다
 - 옵션이 여러 개면 선택의 근거와 트레이드오프는 `## 옵션 비교`에 둡니다
 
@@ -128,7 +128,7 @@ Summary → Context → [문제와 가설] → [검증 목록] → Goals → [No
 - 닫지 못한 기본값만 적고, 항목마다 "틀리면 어느 스텝이 바뀌는가"를 붙입니다
 
 ### 검증 목록
-- 항목을 뽑는 곳, 칸(어떻게·기준·언제·실패하면), 합의 절차는 `~/workspace/agent-plugins/cstack/docs/hypothesis-first.md` "검증 목록"이 정본입니다
+- 항목을 뽑는 곳, 칸(어떻게·기준·언제·실패하면), 합의 절차는 `~/workspace/agent-plugins/cstack/skills/principle-verification-list/SKILL.md`가 정본입니다
 - 승인 전에 사용자가 이 섹션을 보고 방법에 동의할 수 있어야 합니다. 방법 후보가 둘 이상이면 ExitPlanMode 전에 AskUserQuestion으로 닫고, 고른 방법과 버린 방법을 해당 항목에 한 줄로 남깁니다
 - 항목 머리의 라벨은 `[전제]`·`[동작]`·`[결과, YYYY-MM-DD]`·`[부작용]`입니다
 
